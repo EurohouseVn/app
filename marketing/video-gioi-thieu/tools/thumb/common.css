@@ -1,0 +1,10 @@
+@font-face{font-family:SV;src:local('Segoe UI');font-weight:400}
+@font-face{font-family:SVB;src:url('file:///C:/Windows/Fonts/segoeuib.ttf')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1280px;height:720px;overflow:hidden;background:#F5F6F7;font-family:'Segoe UI',Arial,sans-serif;color:#151A22;position:relative}
+.blob{position:absolute;right:-180px;top:-220px;width:760px;height:760px;border-radius:50%;background:#F47C20}
+.logo{position:absolute;left:60px;top:44px;height:54px}
+.tag{display:inline-block;background:#FFF1E6;color:#C65309;font-weight:800;letter-spacing:.14em;font-size:22px;padding:9px 20px;border-radius:8px;text-transform:uppercase}
+h1{font-weight:800;line-height:1.08;letter-spacing:-.01em}
+h1 em{font-style:normal;color:#F47C20}
+.pill{display:inline-block;background:#151A22;color:#fff;font-weight:700;font-size:25px;padding:12px 24px;border-radius:10px}
