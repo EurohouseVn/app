@@ -8,5 +8,5 @@ export type StoreLink = { id: StoreId; name: string; action: string; href: strin
 
 export const storeLinks: StoreLink[] = [
   { id: 'ios', name: 'App Store', action: 'Tải trên', href: 'https://apps.apple.com/vn/app/id6838774785', live: true },
-  { id: 'android', name: 'Google Play', action: 'Tải trên', href: 'https://play.google.com/store/apps/details?id=com.nhomeurohouse.app', live: false },
+  { id: 'android', name: 'Google Play', action: 'Tải trên', href: 'https://play.google.com/store/apps/details?id=com.nhomeurohouse.app', live: true },
 ];
