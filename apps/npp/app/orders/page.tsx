@@ -7,6 +7,7 @@ import { fixLegacyUtf8Mojibake } from '@eurohouse/types';
 import type { NppColorPriceItem, NppPriceBasis, PaginatedOrders } from '@eurohouse/types';
 import { NppPage } from '../../src/NppPage';
 import { apiBlob, apiGet, apiSend } from '../../src/lib/api';
+import { MoneyInput } from '../../src/components/MoneyInput';
 import { currency, eyebrowStyle, ghostButtonStyle, inputStyle, labelStyle, pageTitleStyle, panelStyle, subtitleStyle, tableCellStyle, tableHeadStyle, ui } from '../../src/ui';
 import { shortCode } from '../../src/lib/short-code';
 
@@ -102,6 +103,9 @@ export default function NppOrdersPage() {
   const [deliveryDiscount, setDeliveryDiscount] = useState('0');
   const [deliverySurcharge, setDeliverySurcharge] = useState('0');
   const [deliveryPricingNote, setDeliveryPricingNote] = useState('');
+  // Cắt gia công thành phẩm: tích thì nhập phí đ/kg, cộng vào đơn giá nhôm của mọi dòng cân.
+  const [processing, setProcessing] = useState(false);
+  const [processingFee, setProcessingFee] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const pageSize = 10;
@@ -112,6 +116,8 @@ export default function NppOrdersPage() {
       return;
     }
     setSelected(order);
+    setProcessing(false);
+    setProcessingFee('');
     setDeliveryDiscount(String(order.pricingDiscountAmount ?? 0));
     setDeliverySurcharge(String(order.pricingSurchargeAmount ?? 0));
     setDeliveryPricingNote(order.pricingNote ?? '');
@@ -182,11 +188,13 @@ export default function NppOrdersPage() {
       if (total + 0.01 < kg) return setError(`Màu ${colorName(colorCode)}: kg thực ${total.toFixed(2)} thấp hơn kg theo tỷ trọng ${kg.toFixed(2)}.`);
     }
     if (colorLines.some((l) => !(l.unitPricePerKg > 0))) return setError('Nhập đơn giá cho mọi dòng đã nhập kg (hoặc thiết lập ở trang Bảng giá màu).');
+    const processingFeePerKg = processing ? Math.round(Number(processingFee || 0)) : 0;
+    if (processing && !(processingFeePerKg > 0)) return setError('Đã tích cắt gia công thành phẩm: nhập phí gia công (đ/kg) hoặc bỏ tích.');
     if (!Number.isFinite(discountAmount) || discountAmount < 0 || !Number.isFinite(surchargeAmount) || surchargeAmount < 0) {
       setError('Giảm giá hoặc phụ phí không hợp lệ.');
       return;
     }
-    const finalAmount = colorLines.reduce((sum, l) => sum + Math.round(l.actualKg * l.unitPricePerKg), 0) - Math.round(discountAmount) + Math.round(surchargeAmount);
+    const finalAmount = colorLines.reduce((sum, l) => sum + Math.round(l.actualKg * (l.unitPricePerKg + processingFeePerKg)), 0) - Math.round(discountAmount) + Math.round(surchargeAmount);
     if (finalAmount <= 0) return setError('Thành tiền chính thức phải lớn hơn 0.');
     const totalKgNow = colorLines.reduce((sum, l) => sum + l.actualKg, 0);
     if (!window.confirm(`Xác nhận chốt đơn ${order.code}\n${colorLines.length} dòng cân theo màu, tổng ${totalKgNow.toLocaleString('vi-VN')} kg\nThành tiền: ${currency(finalAmount)}\n\nSau khi xác nhận, giá trị này sẽ được gửi tới CSSX và kho NPP tự trừ.`)) return;
@@ -195,6 +203,7 @@ export default function NppOrdersPage() {
         colorLines,
         discountAmount,
         surchargeAmount,
+        ...(processingFeePerKg > 0 ? { processingFeePerKg } : {}),
         pricingNote: deliveryPricingNote.trim() || undefined,
       });
       setMessage(`Đã chốt giá và tạo đơn giao ${order.code}. CSSX đã nhận được giá trị chính thức.`);
@@ -262,12 +271,13 @@ export default function NppOrdersPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const factoryContact = selected?.createdBy?.organization;
+  const feePerKg = processing ? Math.round(Number(processingFee || 0)) : 0;
   const weighTotals = (() => {
     let kg = 0; let amount = 0;
     for (const [key, cell] of Object.entries(weigh)) {
       void key;
       const k = Number(cell.kg || 0); const price = Number(cell.price || 0);
-      if (k > 0) { kg += k; amount += Math.round(k * price); }
+      if (k > 0) { kg += k; amount += Math.round(k * (price + feePerKg)); }
     }
     return { kg, amount };
   })();
@@ -402,7 +412,7 @@ export default function NppOrdersPage() {
                           </div>
                           {(['BUNDLE', 'BARE'] as NppPriceBasis[]).map((basis) => {
                             const cell = weigh[weighKey(colorCode, basis)] ?? { kg: '', price: '' };
-                            const amount = Math.round(Number(cell.kg || 0) * Number(cell.price || 0));
+                            const amount = Math.round(Number(cell.kg || 0) * (Number(cell.price || 0) + feePerKg));
                             return (
                               <div key={basis} style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 1fr', gap: 8, alignItems: 'end' }}>
                                 <div style={{ fontSize: 12, color: ui.textMuted, fontWeight: 700 }}>{BASIS_LABEL[basis]}{amount > 0 ? <div style={{ color: ui.brandText }}>{currency(amount)}</div> : null}</div>
@@ -410,19 +420,30 @@ export default function NppOrdersPage() {
                                   <input style={{ ...inputStyle, height: 36 }} type="number" min="0" step="0.01" value={cell.kg} onChange={(e) => setCell(colorCode, basis, { kg: e.target.value })} placeholder="0" />
                                 </label>
                                 <label style={labelStyle}>Đơn giá (đ/kg)
-                                  <input style={{ ...inputStyle, height: 36 }} type="number" min="0" step="500" value={cell.price} onChange={(e) => setCell(colorCode, basis, { price: e.target.value })} placeholder="Bảng giá" />
+                                  <MoneyInput style={{ ...inputStyle, height: 36 }} value={cell.price} onValueChange={(d) => setCell(colorCode, basis, { price: d })} placeholder="Bảng giá" />
                                 </label>
                               </div>
                             );
                           })}
                         </div>
                       ))}
+                      <div style={{ border: `1px solid ${ui.border}`, borderRadius: 10, background: ui.surface, padding: 12, display: 'grid', gap: 8 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: ui.text, cursor: 'pointer' }}>
+                          <input type="checkbox" checked={processing} onChange={(e) => setProcessing(e.target.checked)} /> Cắt gia công thành phẩm
+                        </label>
+                        {processing ? (
+                          <label style={labelStyle}>Phí gia công (đ/kg)
+                            <MoneyInput style={{ ...inputStyle, height: 36 }} value={processingFee} onValueChange={setProcessingFee} placeholder="Ví dụ 20.000" />
+                            <small style={{ color: ui.textFaint, fontWeight: 500 }}>Cộng vào đơn giá nhôm của từng màu. Ví dụ giá 100.000 đ/kg, phí 20.000 đ/kg thì tính 120.000 đ/kg.{feePerKg > 0 ? ` Phí gia công: ${currency(Math.round(weighTotals.kg * feePerKg))}.` : ''}</small>
+                          </label>
+                        ) : null}
+                      </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(160px, 1fr))', gap: 10 }}>
                         <label style={labelStyle}>Giảm giá (đ)
-                          <input style={{ ...inputStyle, height: 38 }} type="number" min="0" step="1000" value={deliveryDiscount} onChange={(e) => setDeliveryDiscount(e.target.value)} />
+                          <MoneyInput style={{ ...inputStyle, height: 38 }} value={deliveryDiscount} onValueChange={setDeliveryDiscount} />
                         </label>
                         <label style={labelStyle}>Phụ phí (đ)
-                          <input style={{ ...inputStyle, height: 38 }} type="number" min="0" step="1000" value={deliverySurcharge} onChange={(e) => setDeliverySurcharge(e.target.value)} />
+                          <MoneyInput style={{ ...inputStyle, height: 38 }} value={deliverySurcharge} onValueChange={setDeliverySurcharge} />
                         </label>
                       </div>
                       <label style={labelStyle}>Ghi chú giá

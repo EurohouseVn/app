@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { QuotationInput, QuotationRecord, QuotationResult, QuotationItemInput } from '@eurohouse/types';
 import { Icon } from '../src/components/Icon';
 import {
-  Button, Card, Chip, EmptyState, Field, FieldLabel, IconButton, Input, ListRow, Loading, OptionSheet,
+  Button, Card, Chip, EmptyState, Field, FieldLabel, IconButton, Input, ListRow, Loading, MoneyInput, OptionSheet,
   SectionHead, SelectBox, Sheet, SubHeader, ValueLine, ws, wsStyles,
 } from '../src/components/ws';
 import { api, API_URL, authHeaders } from '../src/lib/api';
@@ -73,7 +73,7 @@ function GuestQuoteScreen() {
           <Field label="Hạng mục"><Input value={description} onChangeText={setDescription} placeholder="Hạng mục" /></Field>
           <View style={[wsStyles.row, styles.gapTop]}>
             <View style={wsStyles.half}><FieldLabel>Số lượng</FieldLabel><Input value={quantity} onChangeText={setQuantity} keyboardType="numeric" placeholder="1" /></View>
-            <View style={wsStyles.half}><FieldLabel>Đơn giá</FieldLabel><Input value={unitPrice} onChangeText={setUnitPrice} keyboardType="numeric" placeholder="0" /></View>
+            <View style={wsStyles.half}><FieldLabel>Đơn giá</FieldLabel><MoneyInput value={unitPrice} onChangeText={setUnitPrice} placeholder="0" /></View>
           </View>
           <View style={styles.guestTotal}>
             <Text style={wsStyles.rowTitle}>Tạm tính</Text>
@@ -699,7 +699,7 @@ function AuthenticatedQuoteScreen() {
                 <View style={wsStyles.half}><FieldLabel>Cao (mm)</FieldLabel><Input value={String(item.heightMm || '')} onChangeText={(v) => updateItem(index, 'heightMm', v)} keyboardType="numeric" /></View>
                 <View style={styles.qtyCol}><FieldLabel>SL</FieldLabel><Input value={String(item.quantity || '')} onChangeText={(v) => updateItem(index, 'quantity', v)} keyboardType="numeric" /></View>
               </View>
-              <Field label="Đơn giá / m² (đ)"><Input value={String(item.pricePerM2)} onChangeText={(v) => updateItem(index, 'pricePerM2', v)} keyboardType="numeric" /></Field>
+              <Field label="Đơn giá / m² (đ)"><MoneyInput value={item.pricePerM2} onChangeText={(v) => updateItem(index, 'pricePerM2', v)} /></Field>
 
               <Field label="Phụ kiện">
                 <View style={styles.choiceRow}>
@@ -709,7 +709,7 @@ function AuthenticatedQuoteScreen() {
               </Field>
               {item.includesAccessories === false ? (
                 <Field label="Giá bộ phụ kiện (đ) — cộng thêm vào tổng">
-                  <Input value={String(item.accessoriesPrice || '')} onChangeText={(v) => updateItem(index, 'accessoriesPrice', v)} keyboardType="numeric" />
+                  <MoneyInput value={item.accessoriesPrice || ''} onChangeText={(v) => updateItem(index, 'accessoriesPrice', v)} />
                 </Field>
               ) : null}
             </Card>
@@ -724,7 +724,7 @@ function AuthenticatedQuoteScreen() {
           {Boolean(phaoDinh.name) && phaoDinh.name !== 'Không' ? (
             <View style={[wsStyles.row, styles.gapTop]}>
               <View style={wsStyles.half}><FieldLabel>Mét dài (md)</FieldLabel><Input value={phaoDinh.length} onChangeText={(v) => setPhaoDinh(p => ({ ...p, length: v }))} keyboardType="numeric" placeholder="10" /></View>
-              <View style={wsStyles.half}><FieldLabel>Đơn giá (đ/m)</FieldLabel><Input value={phaoDinh.price} onChangeText={(v) => setPhaoDinh(p => ({ ...p, price: v }))} keyboardType="numeric" placeholder="900000" /></View>
+              <View style={wsStyles.half}><FieldLabel>Đơn giá (đ/m)</FieldLabel><MoneyInput value={phaoDinh.price} onChangeText={(v) => setPhaoDinh(p => ({ ...p, price: v }))} placeholder="900.000" /></View>
             </View>
           ) : null}
 
@@ -737,7 +737,7 @@ function AuthenticatedQuoteScreen() {
               </View>
               <View style={[wsStyles.row, styles.gapTop]}>
                 <View style={wsStyles.half}><FieldLabel>Số lượng</FieldLabel><Input value={acc.quantity} onChangeText={(v) => updateExtraList(accessoriesList, setAccessoriesList, idx, 'quantity', v)} keyboardType="numeric" placeholder="1" /></View>
-                <View style={wsStyles.half}><FieldLabel>Đơn giá (đ)</FieldLabel><Input value={acc.unitPrice} onChangeText={(v) => updateExtraList(accessoriesList, setAccessoriesList, idx, 'unitPrice', v)} keyboardType="numeric" placeholder="0" /></View>
+                <View style={wsStyles.half}><FieldLabel>Đơn giá (đ)</FieldLabel><MoneyInput value={acc.unitPrice} onChangeText={(v) => updateExtraList(accessoriesList, setAccessoriesList, idx, 'unitPrice', v)} placeholder="0" /></View>
                 {accessoriesList.length > 1 ? <View style={styles.trashCol}><IconButton icon="trash-2" tone="danger" label="Xoá phụ kiện" onPress={() => setAccessoriesList(prev => prev.filter((_, i) => i !== idx))} /></View> : null}
               </View>
             </View>
@@ -754,7 +754,7 @@ function AuthenticatedQuoteScreen() {
               <Field label="Mô tả"><Input value={ext.description} onChangeText={(v) => updateExtraList(customExtras, setCustomExtras, idx, 'description', v)} placeholder="VD: Mái tôn 0.45mm chống nóng" /></Field>
               <View style={[wsStyles.row, styles.gapTop]}>
                 <View style={wsStyles.half}><FieldLabel>Số lượng / mét</FieldLabel><Input value={ext.quantity} onChangeText={(v) => updateExtraList(customExtras, setCustomExtras, idx, 'quantity', v)} keyboardType="numeric" placeholder="1" /></View>
-                <View style={wsStyles.half}><FieldLabel>Đơn giá (đ)</FieldLabel><Input value={ext.unitPrice} onChangeText={(v) => updateExtraList(customExtras, setCustomExtras, idx, 'unitPrice', v)} keyboardType="numeric" placeholder="0" /></View>
+                <View style={wsStyles.half}><FieldLabel>Đơn giá (đ)</FieldLabel><MoneyInput value={ext.unitPrice} onChangeText={(v) => updateExtraList(customExtras, setCustomExtras, idx, 'unitPrice', v)} placeholder="0" /></View>
                 {customExtras.length > 1 ? <View style={styles.trashCol}><IconButton icon="trash-2" tone="danger" label="Xoá sản phẩm" onPress={() => setCustomExtras(prev => prev.filter((_, i) => i !== idx))} /></View> : null}
               </View>
             </View>
@@ -777,7 +777,7 @@ function AuthenticatedQuoteScreen() {
               </View>
               {isFinalSettlement ? (
                 <Field label="Giá trị tạm ứng (VNĐ)">
-                  <Input value={depositAmount} onChangeText={setDepositAmount} keyboardType="numeric" placeholder="Số tiền khách đã tạm ứng / đặt cọc" />
+                  <MoneyInput value={depositAmount} onChangeText={setDepositAmount} placeholder="Số tiền khách đã tạm ứng / đặt cọc" />
                 </Field>
               ) : null}
             </View>

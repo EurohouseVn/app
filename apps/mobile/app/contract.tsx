@@ -8,6 +8,7 @@ import type { QuotationRecord } from '@eurohouse/types';
 import { Icon } from '../src/components/Icon';
 import { API_URL, api, authHeaders } from '../src/lib/api';
 import { useResetScrollOnFocus } from '../src/hooks/useResetScrollOnFocus';
+import { formatVndInput, vndDigits } from '../src/lib/vndCurrency';
 
 export default function ContractScreen() {
   const { quotationId } = useLocalSearchParams<{ quotationId: string }>();
@@ -88,7 +89,7 @@ export default function ContractScreen() {
             <Text style={styles.summaryMeta}>{quotation?.customerName || 'Khách hàng chưa nhập tên'}</Text>
           </View>
           <Field label="Số hợp đồng" value={form.contractNumber} onChangeText={(v) => update('contractNumber', v)} placeholder="HĐ-BG-..." />
-          <Field label="Tiền tạm ứng" value={form.advanceAmount} onChangeText={(v) => update('advanceAmount', v)} placeholder="Để trống và điền khi chốt với khách" keyboardType="numeric" />
+          <Field label="Tiền tạm ứng" value={form.advanceAmount} onChangeText={(v) => update('advanceAmount', v)} placeholder="Để trống và điền khi chốt với khách" keyboardType="numeric" money />
           <Field label="Thời gian thi công" value={form.constructionDays} onChangeText={(v) => update('constructionDays', v)} placeholder="Ví dụ: 20 ngày kể từ khi nhận tạm ứng" />
           <Field label="Điều khoản thanh toán" value={form.paymentTerms} onChangeText={(v) => update('paymentTerms', v)} multiline />
           <Field label="Cam kết thanh toán" value={form.paymentCommitment} onChangeText={(v) => update('paymentCommitment', v)} multiline />
@@ -104,8 +105,8 @@ export default function ContractScreen() {
   );
 }
 
-function Field({ label, value, onChangeText, placeholder, multiline, keyboardType }: { label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; keyboardType?: 'numeric' }) {
-  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} multiline={multiline} keyboardType={keyboardType} style={[styles.input, multiline && styles.multiline]} placeholderTextColor="#94A3B8" textAlignVertical={multiline ? 'top' : 'center'} /></View>;
+function Field({ label, value, onChangeText, placeholder, multiline, keyboardType, money }: { label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; keyboardType?: 'numeric'; money?: boolean }) {
+  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput value={money ? formatVndInput(value) : value} onChangeText={money ? (text) => onChangeText(vndDigits(text)) : onChangeText} placeholder={placeholder} multiline={multiline} keyboardType={keyboardType} style={[styles.input, multiline && styles.multiline]} placeholderTextColor="#94A3B8" textAlignVertical={multiline ? 'top' : 'center'} /></View>;
 }
 
 const styles = StyleSheet.create({

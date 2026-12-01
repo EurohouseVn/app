@@ -12,6 +12,7 @@ import type {
 } from '@eurohouse/types';
 import { NppPage } from '../../src/NppPage';
 import { apiGet, apiSend } from '../../src/lib/api';
+import { MoneyInput } from '../../src/components/MoneyInput';
 import { detectDeviceKind } from '../../src/lib/device';
 import { previewGlassBarcode } from '../../src/lib/glassBarcode';
 import { GlassCutPlanner } from '../../src/components/GlassCutPlanner';
@@ -261,7 +262,7 @@ export default function NppGlassPage() {
                 </select>
               </label>
               <label style={labelStyle}>Vị trí kệ<input style={inputStyle} value={receive.location} onChange={(e) => setReceive({ ...receive, location: e.target.value })} placeholder="Kệ A1" /></label>
-              <label style={labelStyle}>Giá nhập/tấm<input style={inputStyle} type="number" min="0" value={receive.unitCost} onChange={(e) => setReceive({ ...receive, unitCost: e.target.value })} /></label>
+              <label style={labelStyle}>Giá nhập/tấm<MoneyInput style={inputStyle} value={receive.unitCost} onValueChange={(d) => setReceive({ ...receive, unitCost: d })} /></label>
             </div>
             <label style={labelStyle}>Ghi chú<input style={inputStyle} value={receive.note} onChange={(e) => setReceive({ ...receive, note: e.target.value })} placeholder="Nhà cung cấp, số lô, màu kính" /></label>
             <div style={{ border: `1px dashed ${ui.borderStrong}`, borderRadius: 12, padding: 12, display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>

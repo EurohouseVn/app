@@ -27,7 +27,7 @@ export interface TaxYearRule {
 export const TAX_YEAR_RULES: TaxYearRule[] = [
   {
     year: 2026,
-    exemptThreshold: 1_000_000_000,
+    exemptThreshold: 10_000_000_000,
     incomeMethodRequiredAbove: 3_000_000_000,
     lines: {
       MANUFACTURING: { vatPct: 3, pitPct: 1.5, label: 'Sản xuất, gia công nhôm kính' },
@@ -40,7 +40,7 @@ export const TAX_YEAR_RULES: TaxYearRule[] = [
       { revenueUpTo: null, pct: 20 },
     ],
     confirmed: false,
-    source: 'Nghị định 141/2026/NĐ-CP (ngưỡng 1 tỷ); tỷ lệ theo ngành theo mức quen dùng, chưa xác nhận cho 2026.',
+    source: 'Nghị định 141/2026/NĐ-CP (ngưỡng 10 tỷ đồng/năm với hộ kinh doanh); tỷ lệ theo ngành theo mức quen dùng, chưa xác nhận cho 2026.',
   },
 ];
 

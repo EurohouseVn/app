@@ -5,6 +5,7 @@ import { Camera, CheckCircle2, PackagePlus, Plus, Save, Search, Trash2 } from 'l
 import type { AccessoryPhotoLine, AccessoryPriceMode, NppAccessoryItem, NppAccessorySettings, ReadAccessoryPhotoResult, UpsertNppAccessoryInput } from '@eurohouse/types';
 import { NppPage } from '../../src/NppPage';
 import { apiGet, apiSend } from '../../src/lib/api';
+import { MoneyInput } from '../../src/components/MoneyInput';
 import { currency, eyebrowStyle, ghostButtonStyle, inputStyle, labelStyle, pageTitleStyle, panelStyle, primaryButtonStyle, subtitleStyle, tableCellStyle, tableHeadStyle, ui } from '../../src/ui';
 
 const emptyForm: UpsertNppAccessoryInput = { name: '', brand: '', category: '', unit: 'cái', quantity: 0, unitCost: 0, priceMode: 'AUTO', salePrice: 0, note: '' };
@@ -156,9 +157,9 @@ export default function NppAccessoriesPage() {
                         <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, minWidth: 150 }} value={line.name} onChange={(e) => editLine(i, { name: e.target.value })} /></td>
                         <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, width: 90 }} value={line.brand} onChange={(e) => editLine(i, { brand: e.target.value })} /></td>
                         <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, width: 90 }} value={line.category} onChange={(e) => editLine(i, { category: e.target.value })} /></td>
-                        <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, width: 60 }} value={line.unit} onChange={(e) => editLine(i, { unit: e.target.value })} /></td>
-                        <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, width: 70 }} type="number" value={line.quantity} onChange={(e) => editLine(i, { quantity: Number(e.target.value) })} /></td>
-                        <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, width: 100 }} type="number" value={line.unitCost} onChange={(e) => editLine(i, { unitCost: Number(e.target.value) })} /></td>
+                        <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, width: 76 }} value={line.unit} onChange={(e) => editLine(i, { unit: e.target.value })} /></td>
+                        <td style={tableCellStyle}><input style={{ ...inputStyle, height: 34, width: 84 }} type="number" value={line.quantity} onChange={(e) => editLine(i, { quantity: Number(e.target.value) })} /></td>
+                        <td style={tableCellStyle}><MoneyInput style={{ ...inputStyle, height: 34, width: 110 }} value={line.unitCost} onValueChange={(d) => editLine(i, { unitCost: Number(d || 0) })} /></td>
                         <td style={{ ...tableCellStyle, fontWeight: 800, color: ui.brandText }}>{currency(previewAuto(line.unitCost, markup))}</td>
                         <td style={tableCellStyle}><button style={{ ...ghostButtonStyle, padding: 6 }} aria-label="Xóa dòng" onClick={() => setPhotoLines((cur) => (cur ?? []).filter((_, k) => k !== i))}><Trash2 size={14} /></button></td>
                       </tr>
@@ -197,13 +198,13 @@ export default function NppAccessoriesPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
               <label style={labelStyle}>Đơn vị<input style={inputStyle} value={form.unit} onChange={(e) => updateForm('unit', e.target.value)} placeholder="cái" /></label>
               <label style={labelStyle}>Số lượng<input style={inputStyle} type="number" value={form.quantity} onChange={(e) => updateForm('quantity', e.target.value)} /></label>
-              <label style={labelStyle}>Giá nhập<input style={inputStyle} type="number" value={form.unitCost} onChange={(e) => updateForm('unitCost', e.target.value)} /></label>
+              <label style={labelStyle}>Giá nhập<MoneyInput style={inputStyle} value={form.unitCost} onValueChange={(d) => updateForm('unitCost', d)} /></label>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <button style={modeButton(form.priceMode !== 'MANUAL')} onClick={() => setForm((f) => ({ ...f, priceMode: 'AUTO' }))}>Giá bán tự động</button>
               <button style={modeButton(form.priceMode === 'MANUAL')} onClick={() => setForm((f) => ({ ...f, priceMode: 'MANUAL' }))}>Thủ công</button>
               {form.priceMode === 'MANUAL'
-                ? <input style={{ ...inputStyle, width: 130 }} type="number" value={form.salePrice} onChange={(e) => updateForm('salePrice', e.target.value)} placeholder="Giá bán" />
+                ? <MoneyInput style={{ ...inputStyle, width: 130 }} value={form.salePrice} onValueChange={(d) => updateForm('salePrice', d)} placeholder="Giá bán" />
                 : <strong style={{ color: ui.brandText }}>{currency(previewAuto(form.unitCost ?? 0, markup))}</strong>}
             </div>
             <label style={labelStyle}>Ghi chú<input style={inputStyle} value={form.note} onChange={(e) => updateForm('note', e.target.value)} placeholder="Mã hóa đơn, nhà cung cấp, quy cách" /></label>
@@ -233,7 +234,7 @@ export default function NppAccessoriesPage() {
                     <td style={tableCellStyle}>{currency(item.unitCost)}</td>
                     <td style={{ ...tableCellStyle, fontWeight: 800, color: ui.brandText }}>
                       {item.priceMode === 'MANUAL'
-                        ? <input key={`${item.id}-${item.salePrice}`} style={{ ...inputStyle, width: 110, height: 34 }} type="number" defaultValue={item.salePrice} onBlur={(e) => Number(e.target.value) !== item.salePrice && patchItem(item, { salePrice: Number(e.target.value) })} />
+                        ? <MoneyInput key={`${item.id}-${item.salePrice}`} style={{ ...inputStyle, width: 120, height: 34 }} defaultValue={item.salePrice} onBlurValue={(d) => Number(d || 0) !== item.salePrice && patchItem(item, { salePrice: Number(d || 0) })} />
                         : currency(item.salePrice)}
                     </td>
                     <td style={tableCellStyle}>
@@ -242,7 +243,7 @@ export default function NppAccessoriesPage() {
                         <button style={modeButton(item.priceMode === 'MANUAL')} onClick={() => item.priceMode !== 'MANUAL' && patchItem(item, { priceMode: 'MANUAL' as AccessoryPriceMode, salePrice: item.salePrice })}>Thủ công</button>
                       </div>
                     </td>
-                    <td style={tableCellStyle}><input style={{ ...inputStyle, width: 80, height: 34 }} type="number" defaultValue={item.quantity} onBlur={(e) => Number(e.target.value) !== item.quantity && patchItem(item, { quantity: Number(e.target.value) })} /></td>
+                    <td style={tableCellStyle}><input style={{ ...inputStyle, width: 96, height: 34 }} type="number" defaultValue={item.quantity} onBlur={(e) => Number(e.target.value) !== item.quantity && patchItem(item, { quantity: Number(e.target.value) })} /></td>
                   </tr>
                 ))}
                 {items.length === 0 ? <tr><td colSpan={7} style={{ ...tableCellStyle, color: ui.textFaint, textAlign: 'center' }}>Chưa có phụ kiện.</td></tr> : null}

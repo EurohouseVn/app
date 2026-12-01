@@ -73,7 +73,7 @@ button:active:not(:disabled) {
 }
 
 /* Danh sách + chi tiết: chi tiết là cột cố định bên phải, màn vừa thì xếp chồng thay vì ép bảng hẹp lại. */
-@media (max-width: 1180px) {
+@media (max-width: 1360px) {
   .npp-split {
     grid-template-columns: minmax(0, 1fr) !important;
   }

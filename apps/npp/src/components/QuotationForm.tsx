@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Calculator, Download, Plus, Save, Trash2 } from 'lucide-react';
 import type { QuotationInput, QuotationRecord, QuotationResult } from '@eurohouse/types';
 import { apiBlob, apiGet, apiSend } from '../lib/api';
+import { MoneyInput } from './MoneyInput';
 import { currency, inputStyle, labelStyle, pageTitleStyle, panelStyle, panelTitleStyle, primaryButtonStyle, tableCellStyle, tableHeadStyle, ui } from '../ui';
 
 type QuoteItem = {
@@ -299,7 +300,7 @@ export function QuotationForm({ initialId = null }: { initialId?: string | null 
                 <label style={labelStyle}>Rộng mm<input style={inputStyle} type="number" value={item.widthMm} onChange={(e) => updateItem(index, 'widthMm', e.target.value)} /></label>
                 <label style={labelStyle}>Cao mm<input style={inputStyle} type="number" value={item.heightMm} onChange={(e) => updateItem(index, 'heightMm', e.target.value)} /></label>
                 <label style={labelStyle}>Số lượng<input style={inputStyle} type="number" value={item.quantity} onChange={(e) => updateItem(index, 'quantity', e.target.value)} /></label>
-                <label style={labelStyle}>Đơn giá/m2<input style={inputStyle} type="number" value={item.pricePerM2} onChange={(e) => updateItem(index, 'pricePerM2', e.target.value)} /></label>
+                <label style={labelStyle}>Đơn giá/m2<MoneyInput style={inputStyle} value={item.pricePerM2} onValueChange={(d) => updateItem(index, 'pricePerM2', d)} /></label>
                 <label style={labelStyle}>Kính<select style={inputStyle} value={item.glassType} onChange={(e) => updateItem(index, 'glassType', e.target.value)}><option value="">Chọn kính</option>{GLASS_TYPES.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
                 <button onClick={() => setItems((current) => current.filter((_, idx) => idx !== index))} style={{ border: `1px solid ${ui.border}`, background: ui.surface, color: ui.danger, borderRadius: 8, padding: 10, cursor: 'pointer' }}><Trash2 size={16} /></button>
               </div>
@@ -316,7 +317,7 @@ export function QuotationForm({ initialId = null }: { initialId?: string | null 
             <label style={labelStyle}>Tên phụ kiện<input style={inputStyle} value={item.name} onChange={(e) => updateExtra(index, 'name', e.target.value)} placeholder="Tay nắm, khóa, phào..." /></label>
             <label style={labelStyle}>Đơn vị<input style={inputStyle} value={item.unit} onChange={(e) => updateExtra(index, 'unit', e.target.value)} /></label>
             <label style={labelStyle}>Số lượng<input style={inputStyle} type="number" value={item.quantity} onChange={(e) => updateExtra(index, 'quantity', e.target.value)} /></label>
-            <label style={labelStyle}>Đơn giá<input style={inputStyle} type="number" value={item.unitPrice} onChange={(e) => updateExtra(index, 'unitPrice', e.target.value)} /></label>
+            <label style={labelStyle}>Đơn giá<MoneyInput style={inputStyle} value={item.unitPrice} onValueChange={(d) => updateExtra(index, 'unitPrice', d)} /></label>
             <button onClick={() => setExtras((current) => current.filter((_, idx) => idx !== index))} style={{ border: `1px solid ${ui.border}`, background: ui.surface, color: ui.danger, borderRadius: 8, padding: 10, cursor: 'pointer' }}><Trash2 size={16} /></button>
           </div>
         ))}

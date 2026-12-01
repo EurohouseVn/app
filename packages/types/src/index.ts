@@ -376,6 +376,8 @@ export interface CreateNppDeliveryInput {
   discountAmount?: number;
   surchargeAmount?: number;
   pricingNote?: string;
+  /** Cắt gia công thành phẩm: phí đ/kg cộng vào đơn giá nhôm của mọi dòng cân. Bỏ trống hoặc 0 là không gia công. */
+  processingFeePerKg?: number;
 }
 
 export interface OrderStockWarning {

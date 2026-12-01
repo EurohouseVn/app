@@ -10,7 +10,7 @@ const profile: WorkshopTaxProfile = {
   entityType: 'HKD', taxCode: '8312456789', legalName: 'Hộ KD Nhôm Kính An Phát', legalAddress: '12 Nguyễn Thị Thập, Q7', locationCode: '',
   businessLine: 'MANUFACTURING', vatRatePct: null, pitRatePct: null, pitMethod: 'REVENUE_RATE', invoiceSeries: '1C26TAP', provider: 'SANDBOX',
   einvoiceRegisteredAt: null, updatedAt: null, isComplete: true,
-  defaults: { year: 2026, exemptThreshold: 1_000_000_000, vatPct: 3, pitPct: 1.5, confirmed: false, source: '' },
+  defaults: { year: 2026, exemptThreshold: 10_000_000_000, vatPct: 3, pitPct: 1.5, confirmed: false, source: '' },
 };
 
 function invoice(lineCount: number): WorkshopSalesInvoice {

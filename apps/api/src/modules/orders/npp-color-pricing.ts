@@ -11,6 +11,8 @@ export type NppColorPricingInput = {
   lines: NppColorWeighLine[];
   discountAmount?: number;
   surchargeAmount?: number;
+  /** Cắt gia công thành phẩm: phí đ/kg cộng thêm vào đơn giá của mọi dòng cân. 0 hoặc bỏ trống là không gia công. */
+  processingFeePerKg?: number;
 };
 
 const EPS = 0.01;
@@ -21,8 +23,10 @@ const EPS = 0.01;
  */
 export function calculateNppColorPricing(input: NppColorPricingInput) {
   const colors = Object.keys(input.theoreticalKgByColor);
+  const processingFeePerKg = Math.round(Number(input.processingFeePerKg ?? 0));
+  if (!Number.isFinite(processingFeePerKg) || processingFeePerKg < 0) throw new BadRequestException('Phí cắt gia công không hợp lệ.');
   const seen = new Set<string>();
-  const lines: Array<NppColorWeighLine & { amount: number }> = [];
+  const lines: Array<NppColorWeighLine & { baseUnitPricePerKg: number; amount: number }> = [];
   for (const raw of input.lines) {
     const colorCode = String(raw.colorCode ?? '').trim();
     const basis = raw.basis;
@@ -37,8 +41,10 @@ export function calculateNppColorPricing(input: NppColorPricingInput) {
     if (seen.has(key)) throw new BadRequestException(`Màu ${colorCode} bị nhập trùng một dòng giá.`);
     seen.add(key);
     const kg = Number(actualKg.toFixed(2));
-    const price = Math.round(unitPricePerKg);
-    lines.push({ colorCode, basis, actualKg: kg, unitPricePerKg: price, amount: Math.round(kg * price) });
+    const base = Math.round(unitPricePerKg);
+    // Đơn giá tính tiền = giá nhôm theo màu + phí cắt gia công (nếu có). Lưu giá đã cộng để phiếu giao hiện đúng đ/kg.
+    const price = base + processingFeePerKg;
+    lines.push({ colorCode, basis, actualKg: kg, baseUnitPricePerKg: base, unitPricePerKg: price, amount: Math.round(kg * price) });
   }
 
   const colorTotals = colors.map((colorCode) => {
@@ -58,6 +64,7 @@ export function calculateNppColorPricing(input: NppColorPricingInput) {
   if (!Number.isFinite(surchargeAmount) || surchargeAmount < 0) throw new BadRequestException('Phụ phí không hợp lệ.');
   const actualTotalKg = Number(colorTotals.reduce((sum, c) => sum + c.actualKg, 0).toFixed(2));
   const subtotalAmount = colorTotals.reduce((sum, c) => sum + c.amount, 0);
+  const processingAmount = processingFeePerKg > 0 ? Math.round(actualTotalKg * processingFeePerKg) : 0;
   const finalTotalAmount = subtotalAmount - discountAmount + surchargeAmount;
   if (finalTotalAmount <= 0) throw new BadRequestException('Thành tiền sau giảm giá và phụ phí phải lớn hơn 0.');
   return {
@@ -65,6 +72,8 @@ export function calculateNppColorPricing(input: NppColorPricingInput) {
     colorTotals,
     actualTotalKg,
     subtotalAmount,
+    processingFeePerKg,
+    processingAmount,
     discountAmount,
     surchargeAmount,
     finalTotalAmount,

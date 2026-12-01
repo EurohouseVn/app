@@ -77,3 +77,27 @@ test('ignores empty lines so one colour can use only one of the two prices', () 
   assert.equal(result.lines.length, 1);
   assert.equal(result.lines[0].basis, 'BARE');
 });
+
+test('cắt gia công thành phẩm: phí theo kg cộng vào đơn giá của mọi dòng', () => {
+  const result = calculateNppColorPricing({
+    theoreticalKgByColor: { CAFE_METALIC: 100 },
+    lines: [{ colorCode: 'CAFE_METALIC', basis: 'BUNDLE', actualKg: 100, unitPricePerKg: 100000 }],
+    processingFeePerKg: 20000,
+  });
+  assert.equal(result.lines[0].unitPricePerKg, 120000);
+  assert.equal(result.lines[0].baseUnitPricePerKg, 100000);
+  assert.equal(result.lines[0].amount, 12000000);
+  assert.equal(result.subtotalAmount, 12000000);
+  assert.equal(result.processingFeePerKg, 20000);
+  assert.equal(result.processingAmount, 2000000);
+  assert.equal(result.finalUnitPricePerKg, 120000);
+});
+
+test('cắt gia công: không tích thì giá giữ nguyên, phí âm bị từ chối', () => {
+  const base = { theoreticalKgByColor: { CAFE_METALIC: 10 }, lines: [{ colorCode: 'CAFE_METALIC', basis: 'BARE' as const, actualKg: 10, unitPricePerKg: 50000 }] };
+  const plain = calculateNppColorPricing(base);
+  assert.equal(plain.processingFeePerKg, 0);
+  assert.equal(plain.processingAmount, 0);
+  assert.equal(plain.finalTotalAmount, 500000);
+  assert.throws(() => calculateNppColorPricing({ ...base, processingFeePerKg: -1 }), BadRequestException);
+});

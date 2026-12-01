@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { colors } from '@eurohouse/ui';
 import { Icon, type IconName } from './Icon';
+import { formatVndInput, vndDigits } from '../lib/vndCurrency';
 
 export const ws = {
   bg: '#F6F7F9',
@@ -218,6 +219,22 @@ export function FieldLabel({ children }: { children: ReactNode }) {
 export function Input(props: TextInputProps & { invalid?: boolean }) {
   const { style, invalid, ...rest } = props;
   return <TextInput placeholderTextColor={ws.faint} {...rest} style={[s.input, rest.multiline && s.inputMultiline, invalid && s.inputInvalid, style]} />;
+}
+
+/**
+ * Ô nhập tiền VND: hiện có dấu chấm hàng nghìn (1.250.000), nhưng `onChangeText` trả chuỗi chỉ gồm chữ số
+ * nên các màn dùng `Number(...)` hay `num(...)` như trước vẫn đọc đúng.
+ */
+export function MoneyInput({ value, onChangeText, ...rest }: Omit<TextInputProps, 'value' | 'onChangeText' | 'keyboardType'> & { value: string | number | null | undefined; onChangeText: (digits: string) => void; invalid?: boolean }) {
+  return (
+    <Input
+      {...rest}
+      value={formatVndInput(value ?? '')}
+      onChangeText={(text) => onChangeText(vndDigits(text))}
+      keyboardType="number-pad"
+      inputMode="numeric"
+    />
+  );
 }
 
 export function Field({ label, children, style }: { label: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {

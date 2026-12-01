@@ -5,6 +5,8 @@ import { buildYearLedger, estimateTax, vnDateKey, type LedgerInvoice, type Ledge
 import { computeInvoiceTotals, validateForIssue } from './invoice-rules';
 
 const rule2026 = taxRuleForYear(2026);
+// Các test logic sổ năm và thuế dùng ngưỡng 1 tỷ cho gọn số; ngưỡng thật của năm 2026 (10 tỷ) kiểm ở test riêng.
+const ruleLow = { ...rule2026, exemptThreshold: 1_000_000_000 };
 
 function inv(date: string, total: number, status: LedgerInvoice['status'] = 'ISSUED'): LedgerInvoice {
   return { issueDate: new Date(`${date}T03:00:00Z`), total, status };
@@ -13,13 +15,13 @@ function rec(date: string, amount: number): LedgerReceipt {
   return { transDate: new Date(`${date}T03:00:00Z`), amount };
 }
 
-test('quy tắc 2026: ngưỡng 1 tỷ, tỷ lệ nhôm kính là cấu hình chưa xác nhận', () => {
-  assert.equal(rule2026.exemptThreshold, 1_000_000_000);
+test('quy tắc 2026: ngưỡng 10 tỷ, tỷ lệ nhôm kính là cấu hình chưa xác nhận', () => {
+  assert.equal(rule2026.exemptThreshold, 10_000_000_000);
   assert.equal(rule2026.lines.MANUFACTURING.vatPct, 3);
   assert.equal(rule2026.lines.MANUFACTURING.pitPct, 1.5);
   assert.equal(rule2026.confirmed, false);
   // Năm chưa có trong bảng dùng năm gần nhất trước đó.
-  assert.equal(taxRuleForYear(2027).exemptThreshold, 1_000_000_000);
+  assert.equal(taxRuleForYear(2027).exemptThreshold, 10_000_000_000);
   assert.equal(taxRuleForYear(2027).year, 2026);
 });
 
@@ -31,7 +33,7 @@ test('ngày theo giờ Việt Nam: 17:30 UTC ngày 31/3 là 01/4', () => {
 test('sổ năm: chỉ tính hoá đơn đã phát hành, hai cột theo tháng và quý', () => {
   const ledger = buildYearLedger({
     year: 2026,
-    rule: rule2026,
+    rule: ruleLow,
     today: new Date('2026-11-18T03:00:00Z'),
     invoices: [
       inv('2026-01-10', 100_000_000),
@@ -65,7 +67,7 @@ test('sổ năm: chỉ tính hoá đơn đã phát hành, hai cột theo tháng 
 test('đạt 80% ngưỡng: cảnh báo NEAR, nêu hạn nếu vượt trong quý hiện tại', () => {
   const ledger = buildYearLedger({
     year: 2026,
-    rule: rule2026,
+    rule: ruleLow,
     today: new Date('2026-11-18T03:00:00Z'),
     invoices: [inv('2026-03-01', 500_000_000), inv('2026-10-15', 346_500_000)],
     receipts: [],
@@ -78,7 +80,7 @@ test('đạt 80% ngưỡng: cảnh báo NEAR, nêu hạn nếu vượt trong qu�
 test('vượt ngưỡng trong quý 2: hạn đăng ký là 30 ngày sau 30/6', () => {
   const base = {
     year: 2026,
-    rule: rule2026,
+    rule: ruleLow,
     invoices: [inv('2026-03-20', 900_000_000), inv('2026-05-10', 150_000_000), inv('2026-08-01', 10_000_000)],
     receipts: [],
   };
@@ -97,22 +99,22 @@ test('vượt ngưỡng trong quý 2: hạn đăng ký là 30 ngày sau 30/6', (
   assert.equal(registered.alert, 'REGISTERED');
 });
 
-test('đúng bằng 1 tỷ chưa tính là vượt ngưỡng', () => {
-  const ledger = buildYearLedger({ year: 2026, rule: rule2026, today: new Date('2026-12-01T03:00:00Z'), invoices: [inv('2026-06-01', 1_000_000_000)], receipts: [] });
+test('đúng bằng 10 tỷ chưa tính là vượt ngưỡng', () => {
+  const ledger = buildYearLedger({ year: 2026, rule: rule2026, today: new Date('2026-12-01T03:00:00Z'), invoices: [inv('2026-06-01', 10_000_000_000)], receipts: [] });
   assert.equal(ledger.crossedQuarter, null);
   assert.equal(ledger.alert, 'NEAR');
 });
 
 test('dự phóng cả năm theo nhịp hiện tại, chỉ cho năm đang chạy', () => {
-  const running = buildYearLedger({ year: 2026, rule: rule2026, today: new Date('2026-07-02T03:00:00Z'), invoices: [inv('2026-03-01', 500_000_000)], receipts: [] });
+  const running = buildYearLedger({ year: 2026, rule: ruleLow, today: new Date('2026-07-02T03:00:00Z'), invoices: [inv('2026-03-01', 500_000_000)], receipts: [] });
   // 2/7 là ngày thứ 183 của năm 365 ngày.
   assert.equal(running.projectedYearRevenue, Math.round(500_000_000 / 183 * 365));
-  const past = buildYearLedger({ year: 2025, rule: rule2026, today: new Date('2026-07-02T03:00:00Z'), invoices: [], receipts: [] });
+  const past = buildYearLedger({ year: 2025, rule: ruleLow, today: new Date('2026-07-02T03:00:00Z'), invoices: [], receipts: [] });
   assert.equal(past.projectedYearRevenue, null);
 });
 
 test('thuế: dưới hoặc bằng ngưỡng thì miễn', () => {
-  const tax = estimateTax({ revenue: 846_500_000, rule: rule2026, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE' });
+  const tax = estimateTax({ revenue: 846_500_000, rule: ruleLow, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE' });
   assert.equal(tax.exempt, true);
   assert.equal(tax.vat, 0);
   assert.equal(tax.pit, 0);
@@ -120,7 +122,7 @@ test('thuế: dưới hoặc bằng ngưỡng thì miễn', () => {
 });
 
 test('thuế: 1,2 tỷ theo tỷ lệ doanh thu', () => {
-  const tax = estimateTax({ revenue: 1_200_000_000, rule: rule2026, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE' });
+  const tax = estimateTax({ revenue: 1_200_000_000, rule: ruleLow, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE' });
   assert.equal(tax.exempt, false);
   assert.equal(tax.vat, 36_000_000);
   assert.equal(tax.pit, 3_000_000);
@@ -130,21 +132,21 @@ test('thuế: 1,2 tỷ theo tỷ lệ doanh thu', () => {
 });
 
 test('thuế: tỷ lệ riêng của xưởng ghi đè bảng năm', () => {
-  const tax = estimateTax({ revenue: 2_000_000_000, rule: rule2026, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE', vatPct: 5, pitPct: 2 });
+  const tax = estimateTax({ revenue: 2_000_000_000, rule: ruleLow, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE', vatPct: 5, pitPct: 2 });
   assert.equal(tax.vat, 100_000_000);
   assert.equal(tax.pit, 20_000_000);
 });
 
 test('thuế: theo thu nhập cần chi phí, 15% tới 3 tỷ, trên 3 tỷ bắt buộc theo thu nhập 17%', () => {
-  const noCost = estimateTax({ revenue: 1_500_000_000, rule: rule2026, businessLine: 'MANUFACTURING', pitMethod: 'INCOME' });
+  const noCost = estimateTax({ revenue: 1_500_000_000, rule: ruleLow, businessLine: 'MANUFACTURING', pitMethod: 'INCOME' });
   assert.equal(noCost.pit, null);
   assert.equal(noCost.total, 45_000_000);
-  const income = estimateTax({ revenue: 1_500_000_000, cost: 1_100_000_000, rule: rule2026, businessLine: 'MANUFACTURING', pitMethod: 'INCOME' });
+  const income = estimateTax({ revenue: 1_500_000_000, cost: 1_100_000_000, rule: ruleLow, businessLine: 'MANUFACTURING', pitMethod: 'INCOME' });
   assert.equal(income.pit, 60_000_000);
-  const big = estimateTax({ revenue: 4_000_000_000, cost: 3_000_000_000, rule: rule2026, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE' });
+  const big = estimateTax({ revenue: 4_000_000_000, cost: 3_000_000_000, rule: ruleLow, businessLine: 'MANUFACTURING', pitMethod: 'REVENUE_RATE' });
   assert.equal(big.pitMethod, 'INCOME');
   assert.equal(big.pit, 170_000_000);
-  const loss = estimateTax({ revenue: 1_500_000_000, cost: 2_000_000_000, rule: rule2026, businessLine: 'MANUFACTURING', pitMethod: 'INCOME' });
+  const loss = estimateTax({ revenue: 1_500_000_000, cost: 2_000_000_000, rule: ruleLow, businessLine: 'MANUFACTURING', pitMethod: 'INCOME' });
   assert.equal(loss.pit, 0);
 });
 

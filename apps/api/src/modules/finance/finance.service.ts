@@ -140,8 +140,23 @@ export class FinanceService {
   }
 
   async createCashTransaction(input: CreateCashTransactionInput, userId?: string): Promise<CashTransactionItem> {
+    const amount = Number(input.amount);
+    if (input.debtId && (!Number.isInteger(amount) || amount <= 0)) throw new BadRequestException('Số tiền thanh toán không hợp lệ.');
     const code = await this.nextCashCode(input.type);
     const created = await this.prisma.$transaction(async (tx) => {
+      // Thanh toán công nợ: kiểm tra số còn lại trước khi ghi phiếu, không cho trả quá số nợ.
+      let debtBefore: { amount: number; paidAmount: number } | null = null;
+      if (input.debtId) {
+        const debt = await tx.debt.findUnique({ where: { id: input.debtId } });
+        if (!debt) throw new NotFoundException('Không tìm thấy công nợ.');
+        const remaining = debt.amount - debt.paidAmount;
+        if (remaining <= 0) throw new BadRequestException('Công nợ này đã được thanh toán đủ.');
+        if (amount > remaining) {
+          throw new BadRequestException(`Số tiền thanh toán lớn hơn công nợ còn lại (còn ${remaining.toLocaleString('vi-VN')} đ).`);
+        }
+        debtBefore = { amount: debt.amount, paidAmount: debt.paidAmount };
+      }
+
       const transaction = await tx.cashTransaction.create({
         data: {
           code, type: input.type, amount: input.amount, method: input.method ?? 'CASH',
@@ -152,13 +167,12 @@ export class FinanceService {
         },
       });
 
-      if (input.debtId) {
-        const debt = await tx.debt.findUnique({ where: { id: input.debtId } });
-        if (debt) {
-          const paidAmount = debt.paidAmount + input.amount;
-          const status = paidAmount >= debt.amount ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'OPEN';
-          await tx.debt.update({ where: { id: input.debtId }, data: { paidAmount, status } });
-        }
+      if (input.debtId && debtBefore) {
+        const paidAmount = debtBefore.paidAmount + amount;
+        const status = paidAmount >= debtBefore.amount ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'OPEN';
+        // Chỉ cập nhật khi số đã trả chưa đổi từ lúc đọc: hai người cùng ghi một lúc thì người sau bị từ chối.
+        const updated = await tx.debt.updateMany({ where: { id: input.debtId, paidAmount: debtBefore.paidAmount }, data: { paidAmount, status } });
+        if (updated.count === 0) throw new BadRequestException('Công nợ vừa được cập nhật. Vui lòng tải lại rồi ghi nhận lại.');
       }
 
       return transaction;

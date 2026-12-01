@@ -5,6 +5,7 @@ import { CheckCircle2, HandCoins } from 'lucide-react';
 import type { DebtItem, DebtPaymentRequestItem } from '@eurohouse/types';
 import { NppPage } from '../../src/NppPage';
 import { apiGet, apiSend } from '../../src/lib/api';
+import { MoneyInput } from '../../src/components/MoneyInput';
 import { chipStyle, currency, eyebrowStyle, ghostButtonStyle, inputStyle, labelStyle, pageTitleStyle, panelStyle, primaryButtonStyle, subtitleStyle, tableCellStyle, tableHeadStyle, ui } from '../../src/ui';
 import { shortCode } from '../../src/lib/short-code';
 
@@ -47,6 +48,10 @@ export default function NppDebtsPage() {
       setError('Nhập số tiền hợp lệ.');
       return;
     }
+    const remaining = selected.amount - selected.paidAmount;
+    if (remaining <= 0) { setError('Công nợ này đã được thanh toán đủ.'); return; }
+    if (amount > remaining) { setError(`Số tiền lớn hơn công nợ còn lại (còn ${currency(remaining)}).`); return; }
+    setError('');
     try {
       await apiSend(`/npp/debts/${selected.id}/payments`, 'POST', { amount, method: 'CASH' });
       setMessage('Đã ghi nhận thanh toán.');
@@ -162,7 +167,7 @@ export default function NppDebtsPage() {
               </div>
               {isFactory ? (
                 <>
-                  <label style={labelStyle}>Ghi nhận thanh toán trực tiếp<input style={inputStyle} type="number" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder="Số tiền" /></label>
+                  <label style={labelStyle}>Ghi nhận thanh toán trực tiếp<MoneyInput style={inputStyle} value={payAmount} onValueChange={setPayAmount} placeholder="Số tiền" /></label>
                   <button onClick={pay} style={{ ...primaryButtonStyle, width: '100%', marginTop: 10 }}><HandCoins size={14} /> Ghi nhận thanh toán</button>
                 </>
               ) : (

@@ -84,7 +84,8 @@ export const tableHeadStyle: CSSProperties = {
   fontWeight: 600,
   textTransform: 'uppercase',
   letterSpacing: 0.4,
-  whiteSpace: 'nowrap',
+  whiteSpace: 'normal', // tiêu đề dài tự xuống dòng, không bị cắt hay phải kéo ngang
+  verticalAlign: 'bottom',
 };
 
 export const tableCellStyle: CSSProperties = {
@@ -92,7 +93,9 @@ export const tableCellStyle: CSSProperties = {
   borderBottom: `1px solid ${ui.border}`,
   color: ui.text,
   fontSize: 14,
-  whiteSpace: 'nowrap', // số tiền, tên xưởng, mã không được ngắt dòng; bảng đã có thanh cuộn ngang
+  whiteSpace: 'normal', // chữ dài tự xuống dòng để không bị cắt; số tiền dùng currency() có khoảng trắng không ngắt
+  overflowWrap: 'break-word',
+  verticalAlign: 'top',
   fontVariantNumeric: 'tabular-nums',
 };
 
@@ -185,7 +188,7 @@ export function chipStyle(t: Tone): CSSProperties {
 }
 
 export function currency(value: number): string {
-  return `${value.toLocaleString('vi-VN')} đ`;
+  return `${value.toLocaleString('vi-VN')}\u00A0đ`; // khoảng trắng không ngắt giữ số và chữ đ trên cùng một dòng
 }
 
 export function millions(value: number): string {

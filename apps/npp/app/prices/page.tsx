@@ -5,6 +5,7 @@ import { Save } from 'lucide-react';
 import type { NppColorPriceItem } from '@eurohouse/types';
 import { NppPage } from '../../src/NppPage';
 import { apiGet, apiSend } from '../../src/lib/api';
+import { MoneyInput } from '../../src/components/MoneyInput';
 import { eyebrowStyle, inputStyle, pageTitleStyle, panelStyle, primaryButtonStyle, subtitleStyle, tableCellStyle, tableHeadStyle, ui } from '../../src/ui';
 
 export default function NppPricesPage() {
@@ -43,8 +44,8 @@ export default function NppPricesPage() {
             {rows.map((r) => (
               <tr key={r.colorCode}>
                 <td style={{ ...tableCellStyle, fontWeight: 800 }}>{r.colorName}</td>
-                <td style={tableCellStyle}><input aria-label={`Giá bó nguyên ${r.colorName}`} style={{ ...inputStyle, width: 170 }} type="number" min="0" step="500" value={r.bundlePricePerKg} onChange={(e) => edit(r.colorCode, 'bundlePricePerKg', e.target.value)} /></td>
-                <td style={tableCellStyle}><input aria-label={`Giá nhôm trần ${r.colorName}`} style={{ ...inputStyle, width: 170 }} type="number" min="0" step="500" value={r.barePricePerKg} onChange={(e) => edit(r.colorCode, 'barePricePerKg', e.target.value)} /></td>
+                <td style={tableCellStyle}><MoneyInput aria-label={`Giá bó nguyên ${r.colorName}`} style={{ ...inputStyle, width: 170 }} value={r.bundlePricePerKg} onValueChange={(d) => edit(r.colorCode, 'bundlePricePerKg', d)} /></td>
+                <td style={tableCellStyle}><MoneyInput aria-label={`Giá nhôm trần ${r.colorName}`} style={{ ...inputStyle, width: 170 }} value={r.barePricePerKg} onValueChange={(d) => edit(r.colorCode, 'barePricePerKg', d)} /></td>
               </tr>
             ))}
           </tbody>

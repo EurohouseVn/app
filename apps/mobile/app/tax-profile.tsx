@@ -133,7 +133,7 @@ export default function TaxProfileScreen() {
             <Field label="Tỷ lệ TNCN riêng (%)" style={wsStyles.half}><Input value={form.pitRatePct} onChangeText={(v) => set('pitRatePct', v)} keyboardType="decimal-pad" placeholder={`Mặc định ${pctText(d.pitPct)}`} /></Field>
           </View>
           <Text style={styles.label}>Cách tính thuế TNCN khi doanh thu trên {d.exemptThreshold / 1_000_000_000} tỷ</Text>
-          <Choice title="Theo tỷ lệ trên doanh thu" hint="TNCN = tỷ lệ × (doanh thu − 1 tỷ)" active={form.pitMethod === 'REVENUE_RATE'} onPress={() => set('pitMethod', 'REVENUE_RATE')} />
+          <Choice title="Theo tỷ lệ trên doanh thu" hint={`TNCN = tỷ lệ × (doanh thu − ${d.exemptThreshold / 1_000_000_000} tỷ)`} active={form.pitMethod === 'REVENUE_RATE'} onPress={() => set('pitMethod', 'REVENUE_RATE')} />
           <Choice title="Theo thu nhập" hint="TNCN = 15% × (doanh thu − chi phí). Trên 3 tỷ bắt buộc cách này" active={form.pitMethod === 'INCOME'} onPress={() => set('pitMethod', 'INCOME')} />
           {!d.confirmed ? <Text style={wsStyles.hint}>Tỷ lệ mặc định là mức quen dùng cho nghề nhôm kính, chưa xác nhận cho năm {d.year}. Nhờ kế toán kiểm tra rồi nhập tỷ lệ riêng nếu khác.</Text> : null}
         </Card>

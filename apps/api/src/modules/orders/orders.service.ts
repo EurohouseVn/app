@@ -1019,11 +1019,14 @@ export class OrdersService {
       theoreticalKgByColor[color] = (theoreticalKgByColor[color] ?? 0) + (item.theoreticalTotalKg || item.totalKg || 0);
     }
     const colorPricing = input.colorLines?.length
-      ? calculateNppColorPricing({ theoreticalKgByColor, lines: input.colorLines, discountAmount: input.discountAmount, surchargeAmount: input.surchargeAmount })
+      ? calculateNppColorPricing({ theoreticalKgByColor, lines: input.colorLines, discountAmount: input.discountAmount, surchargeAmount: input.surchargeAmount, processingFeePerKg: input.processingFeePerKg })
       : null;
     const pricing = colorPricing ?? calculateNppDeliveryPricing(input);
     const colorNote = colorPricing
       ? colorPricing.lines.map((l) => `${l.colorCode} ${l.basis === 'BUNDLE' ? 'bó nguyên' : 'nhôm trần'} ${l.actualKg} kg × ${l.unitPricePerKg.toLocaleString('vi-VN')}`).join('; ')
+      : '';
+    const processingNote = colorPricing && colorPricing.processingFeePerKg > 0
+      ? `Cắt gia công thành phẩm: +${colorPricing.processingFeePerKg.toLocaleString('vi-VN')} đ/kg (đã cộng vào đơn giá, ${colorPricing.processingAmount.toLocaleString('vi-VN')} đ)`
       : '';
     if (pricing.actualTotalKg + 0.01 < theoreticalTotalKg) {
       throw new BadRequestException(`Kg thực tế không được thấp hơn kg theo tỷ trọng (${theoreticalTotalKg.toFixed(2)} kg).`);
@@ -1069,7 +1072,7 @@ export class OrdersService {
           finalUnitPricePerKg: pricing.finalUnitPricePerKg,
           pricingDiscountAmount: pricing.discountAmount,
           pricingSurchargeAmount: pricing.surchargeAmount,
-          pricingNote: [input.pricingNote?.trim(), colorNote ? `Cân theo màu: ${colorNote}` : ''].filter(Boolean).join(' | '),
+          pricingNote: [input.pricingNote?.trim(), processingNote, colorNote ? `Cân theo màu: ${colorNote}` : ''].filter(Boolean).join(' | '),
           priceConfirmedAt: new Date(),
           priceConfirmedById: user.sub,
         },
@@ -1087,7 +1090,7 @@ export class OrdersService {
           status: 'SHIPPED',
           title: 'Cân hàng và chốt giá',
           actor,
-          note: `NPP xác nhận ${pricing.actualTotalKg.toFixed(2)} kg thực tế, đơn giá ${pricing.finalUnitPricePerKg.toLocaleString('vi-VN')} đ/kg, thành tiền ${pricing.finalTotalAmount.toLocaleString('vi-VN')} đ.`,
+          note: `NPP xác nhận ${pricing.actualTotalKg.toFixed(2)} kg thực tế, đơn giá ${pricing.finalUnitPricePerKg.toLocaleString('vi-VN')} đ/kg, thành tiền ${pricing.finalTotalAmount.toLocaleString('vi-VN')} đ.${processingNote ? ` ${processingNote}.` : ''}`,
         },
       });
       return { success: true, orderId: order.id, ...pricing };

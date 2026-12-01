@@ -16,6 +16,7 @@ import type {
 } from '@eurohouse/types';
 import { NppPage } from '../../src/NppPage';
 import { apiBlob, apiGet, apiGetQuery, apiSend } from '../../src/lib/api';
+import { MoneyInput } from '../../src/components/MoneyInput';
 import { shortCode } from '../../src/lib/short-code';
 import {
   chipStyle, currency, eyebrowStyle, ghostButtonStyle, inputStyle, labelStyle, pageTitleStyle, panelStyle, panelTitleStyle,
@@ -89,7 +90,7 @@ export default function NppInvoicesPage() {
     <NppPage>
       <p style={eyebrowStyle}>Hoá đơn &amp; thuế</p>
       <h1 style={pageTitleStyle}>Hoá đơn bán ra của nhà phân phối</h1>
-      <p style={subtitleStyle}>Lập hoá đơn từ đơn hàng đã giao xưởng, theo dõi doanh thu cả năm so với ngưỡng 1 tỷ và xuất sổ cho kế toán.</p>
+      <p style={subtitleStyle}>Lập hoá đơn từ đơn hàng đã giao xưởng, theo dõi doanh thu cả năm so với ngưỡng 10 tỷ đồng và xuất sổ cho kế toán.</p>
       <div style={{ display: 'flex', gap: 8, margin: '12px 0 16px', flexWrap: 'wrap' }}>
         {TABS.map((t) => (
           <button key={t.key} type="button" onClick={() => { setTab(t.key); setMessage(''); setError(''); }} style={tab === t.key ? primaryButtonStyle : ghostButtonStyle}>{t.label}</button>
@@ -233,7 +234,7 @@ function InvoicesTab({ say, fail }: TabProps) {
   const setLine = (i: number, key: keyof EditLine, value: string) => setLines((rows) => rows.map((row, j) => (j === i ? { ...row, [key]: value } : row)));
 
   return (
-    <div className="npp-split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.1fr)', gap: 18, alignItems: 'start' }}>
+    <div className="npp-split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', gap: 18, alignItems: 'start' }}>
       <section style={panelStyle}>
         <h2 style={panelTitleStyle}>Danh sách hoá đơn</h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -297,7 +298,7 @@ function InvoicesTab({ say, fail }: TabProps) {
                       <td style={{ ...tableCellStyle, whiteSpace: 'normal', minWidth: 200 }}><input disabled={!isDraft} value={line.name} onChange={(e) => setLine(i, 'name', e.target.value)} style={inputStyle} aria-label={`Tên hàng dòng ${i + 1}`} /></td>
                       <td style={{ ...tableCellStyle, width: 70 }}><input disabled={!isDraft} value={line.unit} onChange={(e) => setLine(i, 'unit', e.target.value)} style={inputStyle} aria-label={`Đơn vị dòng ${i + 1}`} /></td>
                       <td style={{ ...tableCellStyle, width: 100 }}><input disabled={!isDraft} inputMode="decimal" value={line.quantity} onChange={(e) => setLine(i, 'quantity', e.target.value)} style={{ ...inputStyle, textAlign: 'right' }} aria-label={`Số lượng dòng ${i + 1}`} /></td>
-                      <td style={{ ...tableCellStyle, width: 130 }}><input disabled={!isDraft} inputMode="numeric" value={line.unitPrice} onChange={(e) => setLine(i, 'unitPrice', e.target.value)} style={{ ...inputStyle, textAlign: 'right' }} aria-label={`Đơn giá dòng ${i + 1}`} /></td>
+                      <td style={{ ...tableCellStyle, width: 130 }}><MoneyInput disabled={!isDraft} value={line.unitPrice} onValueChange={(d) => setLine(i, 'unitPrice', d)} style={inputStyle} aria-label={`Đơn giá dòng ${i + 1}`} /></td>
                       <td style={{ ...tableCellStyle, textAlign: 'right' }}>{currency(lineTotal(line))}</td>
                       <td style={tableCellStyle}>{isDraft ? <button type="button" onClick={() => setLines((rows) => rows.filter((_, j) => j !== i))} style={{ ...ghostButtonStyle, padding: '6px 8px' }} aria-label={`Xoá dòng ${i + 1}`}><Trash2 size={14} /></button> : null}</td>
                     </tr>

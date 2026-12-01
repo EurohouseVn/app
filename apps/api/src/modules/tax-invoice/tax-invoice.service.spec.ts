@@ -105,7 +105,7 @@ test('hồ sơ chưa có: trả mặc định hộ kinh doanh, chưa đủ để
   assert.equal(profile.entityType, 'HKD');
   assert.equal(profile.provider, 'NONE');
   assert.equal(profile.isComplete, false);
-  assert.equal(profile.defaults.exemptThreshold, 1_000_000_000);
+  assert.equal(profile.defaults.exemptThreshold, 10_000_000_000);
   assert.equal(profile.defaults.vatPct, 3);
 });
 
@@ -221,17 +221,17 @@ test('lập từ công trình: lấy khách và dòng từ báo giá, thêm dòn
 test('sổ năm: lọc phiếu thu theo công trình của xưởng, đếm nháp, tính thuế dự phóng', async () => {
   const prisma = fakePrisma({ profile: fullProfile, receipts: [{ transDate: new Date('2026-03-02T03:00:00Z'), amount: 40_000_000 }] });
   const service = new TaxInvoiceService(prisma, () => new Date('2026-07-02T03:00:00Z'));
-  const a = await service.createInvoice(owner, { ...draftInput, issueDate: '2026-03-01', lines: [{ name: 'Cửa', quantity: 1, unitPrice: 600_000_000 }] });
+  const a = await service.createInvoice(owner, { ...draftInput, issueDate: '2026-03-01', lines: [{ name: 'Cửa', quantity: 1, unitPrice: 6_000_000_000 }] });
   await service.issue(owner, a.id);
   await service.createInvoice(owner, draftInput);
   const ledger = await service.ledger(owner, 2026);
   assert.equal(prisma.calls.receipts[0].where.project.organizationId, 'org-1');
   assert.equal(prisma.calls.receipts[0].where.type, 'RECEIPT');
-  assert.equal(ledger.totalInvoiced, 600_000_000);
+  assert.equal(ledger.totalInvoiced, 6_000_000_000);
   assert.equal(ledger.totalCollected, 40_000_000);
   assert.equal(ledger.draftCount, 1);
   assert.equal(ledger.tax.exempt, true);
-  assert.ok(ledger.projectedYearRevenue! > 1_000_000_000);
+  assert.ok(ledger.projectedYearRevenue! > 10_000_000_000);
   assert.equal(ledger.projectedTax?.exempt, false);
   assert.equal(ledger.profile.isComplete, true);
 });
