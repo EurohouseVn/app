@@ -234,7 +234,7 @@ function InvoicesTab({ say, fail }: TabProps) {
   const setLine = (i: number, key: keyof EditLine, value: string) => setLines((rows) => rows.map((row, j) => (j === i ? { ...row, [key]: value } : row)));
 
   return (
-    <div className="npp-split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', gap: 18, alignItems: 'start' }}>
+    <div className="npp-split-wide" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.25fr)', gap: 18, alignItems: 'start' }}>
       <section style={panelStyle}>
         <h2 style={panelTitleStyle}>Danh sách hoá đơn</h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>

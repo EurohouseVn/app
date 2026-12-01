@@ -55,3 +55,19 @@ export function formatNppPoNumber(nppCode: string, now: Date, sequence: number):
 export function formatNppInvoiceNumber(nppCode: string, now: Date, sequence: number): string {
   return `HD-${formatNppPoNumber(nppCode, now, sequence)}`;
 }
+
+/**
+ * Số thứ tự kế tiếp của mã đơn `<tiền tố>-<yymmdd>-NN` trong ngày: lấy số lớn nhất đã có cộng một.
+ * Tính theo mã đã tồn tại (không đếm theo người tạo) để đơn NPP tạo cho xưởng và đơn xưởng tự tạo không trùng mã.
+ */
+export function nextOrderSequence(existingCodes: string[], prefix: string, ymd: string): number {
+  const head = `${prefix}-${ymd}-`;
+  let max = 0;
+  for (const code of existingCodes) {
+    if (!code.startsWith(head)) continue;
+    const tail = code.slice(head.length);
+    if (!/^\d+$/.test(tail)) continue;
+    max = Math.max(max, Number(tail));
+  }
+  return max + 1;
+}

@@ -79,6 +79,13 @@ button:active:not(:disabled) {
   }
 }
 
+/* Hoá đơn: bảng dòng hàng cần chỗ rộng, nên chỉ để hai cột cạnh nhau khi màn thật rộng; còn lại xếp chồng. */
+@media (max-width: 1700px) {
+  .npp-split-wide {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
 /* Khung NPP chuyển từ sidebar sang thanh điều hướng ngang trên màn hình nhỏ. */
 @media (max-width: 760px) {
   .npp-shell {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  nextOrderSequence,
   businessDateParts,
   formatNppInvoiceNumber,
   formatNppPoNumber,
@@ -25,4 +26,17 @@ test('normalizes duplicated NPP prefixes and rejects invalid input', () => {
   assert.throws(() => formatNppPoNumber('', now, 1));
   assert.throws(() => formatNppPoNumber('THVA02', now, 0));
   assert.throws(() => formatNppPoNumber('THVA02', now, 1.5));
+});
+
+test('số thứ tự mã đơn tiếp theo đếm theo mã đã có, kể cả đơn do NPP tạo cho xưởng', () => {
+  const prefix = 'CSSX-ABC';
+  const ymd = '261201';
+  assert.equal(nextOrderSequence([], prefix, ymd), 1);
+  assert.equal(nextOrderSequence(['CSSX-ABC-261201-01'], prefix, ymd), 2);
+  // mã 02 do NPP tạo, mã 01 do xưởng tạo: xưởng đặt tiếp phải ra 03, không trùng 02
+  assert.equal(nextOrderSequence(['CSSX-ABC-261201-01', 'CSSX-ABC-261201-02'], prefix, ymd), 3);
+  // thiếu số giữa chừng thì lấy số lớn nhất cộng một
+  assert.equal(nextOrderSequence(['CSSX-ABC-261201-05'], prefix, ymd), 6);
+  // mã ngày khác hoặc tiền tố khác không tính
+  assert.equal(nextOrderSequence(['CSSX-ABC-261130-09', 'CSSX-XYZ-261201-07', 'rác'], prefix, ymd), 1);
 });

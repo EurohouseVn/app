@@ -168,6 +168,7 @@ test('factory order never inherits the company catalog price', async () => {
     },
     order: {
       count: async () => 0,
+      findMany: async () => [],
       create: async ({ data }: { data: CapturedOrderData }) => {
         createdData = data;
         return { id: 'order-1', ...data, items: data.items.create, histories: data.histories.create };

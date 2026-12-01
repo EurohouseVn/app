@@ -18,7 +18,7 @@ import type {
 import type { JwtUser } from '../../auth/current-user.decorator';
 import { QuotationBomService } from '../quotations/quotation-bom.service';
 import { InventoryCommandService, type InventoryCommandContext } from '../inventory/inventory-command.service';
-import { businessDateUtcRange, formatNppInvoiceNumber, formatNppPoNumber } from './order-identifiers';
+import { businessDateUtcRange, formatNppInvoiceNumber, formatNppPoNumber, nextOrderSequence } from './order-identifiers';
 import { calculateNppColorPricing } from './npp-color-pricing';
 import { EurohouseAccessService } from '../eurohouse-access/eurohouse-access.service';
 
@@ -211,15 +211,10 @@ export class OrdersService {
     const ymd = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
     const prefix = normalizeCodePart(organization?.code || organization?.shortLabel || organization?.name || 'CSSX');
 
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const count = organization
-      ? await this.prisma.order.count({
-          where: { createdBy: { organizationId: organization.id }, createdAt: { gte: startOfDay, lt: endOfDay } },
-        })
-      : await this.prisma.order.count({ where: { createdAt: { gte: startOfDay, lt: endOfDay } } });
+    const existing = await this.prisma.order.findMany({ where: { code: { startsWith: `${prefix}-${ymd}-` } }, select: { code: true } });
+    const sequence = nextOrderSequence(existing.map((row) => row.code), prefix, ymd);
 
-    return `${prefix}-${ymd}-${String(count + 1).padStart(2, '0')}`;
+    return `${prefix}-${ymd}-${String(sequence).padStart(2, '0')}`;
   }
 
   private async nextNppPurchaseCode(organization: { id: string; code: string }, now = new Date()): Promise<string> {
