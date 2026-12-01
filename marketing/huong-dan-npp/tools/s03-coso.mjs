@@ -1,0 +1,21 @@
+import { record } from './rec.mjs';
+const clip = async (page, h) => {
+  h.step('mo-menu'); await h.wait(900);
+  await h.tap(page.getByRole('link', { name: 'Cơ sở SX' })); await h.wait(1800);
+  await h.shot('cs-trang', [{ at: page.getByRole('link', { name: 'Cơ sở SX' }), n: 1, side: 'right' }, { at: page.getByLabel('Điện thoại hoặc email cơ sở'), up: 0, n: 2, side: 'left' }]);
+  h.step('tim');
+  const box = page.getByLabel('Điện thoại hoặc email cơ sở');
+  await h.type(box, '0903123456', 80); await h.wait(500);
+  await h.tap('Tìm'); await page.locator('.result').first().waitFor({ timeout: 15000 }); await h.wait(1200);
+  h.step('chon-co-so');
+  await h.shot('cs-ket-qua', [{ at: page.locator('.result').first(), n: 1, side: 'left' }, { at: 'Công thức cắt Eurohouse', nth: 0, n: 2, side: 'left', up: 2 }]);
+  h.step('chon-quyen');
+  await h.tap(page.locator('.feature-checks label', { hasText: 'Đặt hàng' })); await h.wait(700);
+  await h.shot('cs-chon-quyen', [{ at: page.locator('.feature-checks'), n: 1, side: 'left' }, { at: 'Tạo mã cho quyền đã chọn', n: 2, side: 'right', up: 0 }]);
+  h.step('tao-ma');
+  await h.tap('Tạo mã cho quyền đã chọn'); await h.wait(2200);
+  await h.shot('cs-ma-moi', [{ at: page.locator('.code-box'), n: 1, side: 'left' }, { at: page.locator('.code-box button'), n: 2, side: 'right' }]);
+  h.step('ket-qua'); await h.wait(1800);
+};
+clip.warm = async (page, h) => { await h.go('/'); await h.wait(3000); };
+await record('s03-coso', clip);

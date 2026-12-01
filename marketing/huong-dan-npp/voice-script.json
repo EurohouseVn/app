@@ -1,0 +1,286 @@
+[
+ {
+  "id": "intro",
+  "text": "Xin chào anh chị. Đây là hướng dẫn sử dụng trang web quản lý dành cho nhà phân phối Eurohouse, từ cách đăng nhập đến xử lý đơn hàng, kho, công nợ và hoá đơn. Mời anh chị cùng xem."
+ },
+ {
+  "id": "ch1",
+  "text": "Phần 1. Truy cập và đăng nhập."
+ },
+ {
+  "id": "p1-1",
+  "text": "Bước một: mở trình duyệt Chrome hoặc Edge trên máy tính, gõ địa chỉ npp chấm nhomeurohouse chấm com, hoặc quét mã QR này. Không cần cài đặt phần mềm."
+ },
+ {
+  "id": "p1-2",
+  "text": "Đây là màn hình đăng nhập. Tài khoản do Eurohouse cấp cho từng nhà phân phối, gồm email hoặc số điện thoại và mật khẩu."
+ },
+ {
+  "id": "p1-3",
+  "text": "Nhập email hoặc số điện thoại vào ô thứ nhất, nhập mật khẩu vào ô thứ hai. Bấm biểu tượng con mắt nếu muốn xem lại mật khẩu cho chắc chắn."
+ },
+ {
+  "id": "p1-4",
+  "text": "Bấm nút Vào hệ thống. Trang Tổng quan của nhà phân phối sẽ mở ra."
+ },
+ {
+  "id": "ch2",
+  "text": "Phần 2. Làm quen giao diện và trang Tổng quan."
+ },
+ {
+  "id": "p2-1",
+  "text": "Bên trái là thanh menu, có thẻ tên nhà phân phối ở trên cùng. Bên phải là các ô số liệu: tổng đơn hàng, số xưởng quản lý, công nợ còn mở và doanh thu tháng này."
+ },
+ {
+  "id": "p2-2",
+  "text": "Kéo thanh menu xuống để thấy đầy đủ các mục, đến tận mục Tài khoản và nút Đăng xuất ở cuối."
+ },
+ {
+  "id": "p2-3",
+  "text": "Kéo xuống dưới để xem số đơn theo từng trạng thái, và các thông báo, chương trình khuyến mãi từ Eurohouse nếu có."
+ },
+ {
+  "id": "ch3",
+  "text": "Phần 3. Cơ sở sản xuất: cấp quyền và mã mời."
+ },
+ {
+  "id": "p3-1",
+  "text": "Bấm mục Cơ sở SX ở thanh menu. Đây là nơi quản lý quyền sử dụng Eurohouse cho từng xưởng."
+ },
+ {
+  "id": "p3-2",
+  "text": "Nhập chính xác số điện thoại hoặc email mà xưởng đã đăng ký, rồi bấm Tìm. Kết quả chỉ hiện thông tin liên hệ đã che bớt, để bảo vệ xưởng. Bấm vào xưởng để quản lý."
+ },
+ {
+  "id": "p3-3",
+  "text": "Ở mục Tạo mã mời dùng một lần, tích vào quyền muốn cấp: Công thức cắt, và Đặt hàng nhôm Eurohouse."
+ },
+ {
+  "id": "p3-4",
+  "text": "Bấm Tạo mã cho quyền đã chọn. Mã mời hiện ra một lần duy nhất. Bấm Sao chép rồi gửi cho xưởng qua Zalo. Xưởng nhập mã này ở mục Tài khoản trong ứng dụng."
+ },
+ {
+  "id": "ch4",
+  "text": "Phần 4. Thiết lập bảng giá theo màu nhôm."
+ },
+ {
+  "id": "p4-1",
+  "text": "Bấm mục Bảng giá màu. Mỗi màu nhôm có hai ô giá: giá bó nguyên, tính khi chưa bóc vỏ nilon, và giá nhôm trần, không gồm vỏ."
+ },
+ {
+  "id": "p4-2",
+  "text": "Nhập giá cho từng màu vào hai ô tương ứng. Màu nào chưa bán thì để bằng không."
+ },
+ {
+  "id": "p4-3",
+  "text": "Bấm Lưu bảng giá. Từ giờ, khi cân đơn hàng, giá của mỗi màu sẽ tự động điền theo bảng này."
+ },
+ {
+  "id": "ch5",
+  "text": "Phần 5. Tạo đơn hàng thay cho xưởng."
+ },
+ {
+  "id": "p5-1",
+  "text": "Bấm mục Đơn hàng, rồi bấm nút Tạo đơn cho CSSX ở góc trên bên phải."
+ },
+ {
+  "id": "p5-2",
+  "text": "Chọn xưởng nhận hàng, rồi chọn màu nhôm của đơn. Mỗi đơn dùng một màu."
+ },
+ {
+  "id": "p5-3",
+  "text": "Gõ mã thanh hoặc tên hệ nhôm vào ô tìm kiếm. Bấm dấu cộng để tăng số cây, bấm dấu trừ để giảm."
+ },
+ {
+  "id": "p5-4",
+  "text": "Kéo xuống mục Tổng hợp đơn để kiểm tra số cây và số ký theo tỷ trọng. Có thể ghi chú giao hàng, rồi bấm Tạo đơn và chuyển sang chuẩn bị giao. Đơn mới xuất hiện đầu danh sách."
+ },
+ {
+  "id": "ch6",
+  "text": "Phần 6. Tiếp nhận đơn, cân hàng, chốt giá và tạo phiếu giao."
+ },
+ {
+  "id": "p6-1",
+  "text": "Vào mục Đơn hàng, bấm bộ lọc Mới để xem các đơn xưởng vừa gửi. Bấm vào một đơn để xem chi tiết: thông tin nhận hàng, các thanh nhôm và số ký dự tính."
+ },
+ {
+  "id": "p6-2",
+  "text": "Bấm Tiếp nhận để xác nhận đã nhận đơn. Đơn chuyển sang trạng thái NPP tiếp nhận, xưởng nhìn thấy trạng thái mới trong ứng dụng."
+ },
+ {
+  "id": "p6-3",
+  "text": "Mở đơn đã tiếp nhận, kéo xuống mục Cân hàng và chốt giá. Mỗi màu có hai dòng: bó nguyên và nhôm trần. Nhập số ký thực cân; đơn giá tự điền theo bảng giá, vẫn sửa được."
+ },
+ {
+  "id": "p6-4",
+  "text": "Nếu đơn có cắt gia công thành phẩm, tích vào ô Cắt gia công thành phẩm rồi nhập phí gia công theo ký. Phí này cộng vào đơn giá nhôm của từng màu. Ví dụ giá một trăm nghìn đồng một ký, cộng phí hai mươi nghìn, thì tính một trăm hai mươi nghìn đồng một ký."
+ },
+ {
+  "id": "p6-5",
+  "text": "Nhập giảm giá hoặc phụ phí nếu có, rồi bấm Xác nhận giá và tạo đơn giao. Hệ thống hỏi lại một lần, ghi rõ thành tiền. Bấm đồng ý để chốt."
+ },
+ {
+  "id": "p6-6",
+  "text": "Đơn chuyển sang Đã tạo đơn giao. Từ đây có thể mở phiếu giao dạng PDF, in ra giấy, hoặc xuất Excel gửi cho xưởng."
+ },
+ {
+  "id": "p6-7",
+  "text": "Khi xưởng đã nhận hàng, bấm Hoàn thành đơn. Hệ thống tự ghi một khoản công nợ cho xưởng đó, bạn theo dõi ở mục Công nợ."
+ },
+ {
+  "id": "ch7",
+  "text": "Phần 7. Kho nhôm và kho phụ kiện."
+ },
+ {
+  "id": "p7-1",
+  "text": "Mục Kho hàng cho biết tổng tồn của nhà phân phối: số cây, số tấn, số hệ nhôm. Bấm các nút màu để lọc tồn kho theo màu nhôm. Tồn kho này chỉ nhà phân phối thấy, xưởng không xem được."
+ },
+ {
+  "id": "p7-2",
+  "text": "Kéo xuống, bấm tên hệ nhôm, ví dụ EU bảy mươi, để xem tồn từng thanh theo mã. Cột cuối là cảnh báo khi tồn thấp."
+ },
+ {
+  "id": "p7-3",
+  "text": "Mục Phụ kiện là kho riêng. Có thể nhập kho bằng ảnh chụp phiếu của nhà cung cấp. Giá bán tự động bằng giá nhập cộng phần trăm lãi, làm tròn lên nghìn đồng."
+ },
+ {
+  "id": "p7-4",
+  "text": "Muốn nhập tay, điền tên phụ kiện, hãng, số lượng và giá nhập. Giá bán hiện ngay bên cạnh."
+ },
+ {
+  "id": "p7-5",
+  "text": "Phụ kiện vừa lưu hiện trong bảng. Cột cuối cho phép cập nhật tồn bất cứ lúc nào."
+ },
+ {
+  "id": "ch8",
+  "text": "Phần 8. Kho kính, mã vạch và in nhãn."
+ },
+ {
+  "id": "p8-1",
+  "text": "Mục Kính quản lý kho kính. Trước hết đặt mã đầu cho từng loại kính, ví dụ C L tám là kính cường lực tám ly. Đã đặt thì không đổi, vì nhãn đã in phải còn đọc được."
+ },
+ {
+  "id": "p8-2",
+  "text": "Ở mục Nhập kính, chọn mã đầu, nhập chiều rộng, chiều cao, số tấm và vị trí kệ. Hệ thống tự sinh mã vạch từ kích thước, ví dụ C L tám, một hai không không, hai không không không."
+ },
+ {
+  "id": "p8-3",
+  "text": "Kính đã vào kho hiện trong bảng bên dưới. Bấm In một để in một nhãn, hoặc In bốn để in bốn nhãn cho tấm kính. Khổ tem mặc định là năm mươi nhân ba mươi mi li mét."
+ },
+ {
+  "id": "p8-4",
+  "text": "Trạm in dùng cho máy tính nối máy in tem. Bấm Bật trạm in và để trang này mở. Từ đó điện thoại bấm in thì nhãn tự ra ở máy in này."
+ },
+ {
+  "id": "ch9",
+  "text": "Phần 9. Quét mã, kiểm kê và đọc phiếu."
+ },
+ {
+  "id": "p9-1",
+  "text": "Mở mục Quét mã trên điện thoại. Chọn chế độ: Tra cứu, Nhập, Xuất hoặc Kiểm kê. Bấm Bật camera rồi hướng vào nhãn mã vạch, mỗi lần quét tự cộng, trừ hoặc đếm kho. Mất mạng vẫn quét tiếp, có mạng hệ thống tự gửi lại."
+ },
+ {
+  "id": "p9-2",
+  "text": "Muốn kiểm kê, vào mục Kiểm kê. Đặt tên cho đợt, nhập vị trí kệ nếu chỉ kiểm một kệ, rồi bấm Mở đợt."
+ },
+ {
+  "id": "p9-3",
+  "text": "Số đếm hiện gần như tức thì. Bấm Chỉ hiện dòng lệch để xem chỗ chênh. Kho chỉ thay đổi khi bạn bấm Áp dụng, nên có thể kiểm tra kỹ trước."
+ },
+ {
+  "id": "p9-4",
+  "text": "Mục Đọc phiếu: chọn loại phiếu, là đơn viết tay của thợ hoặc hoá đơn nhập hàng. Chọn xưởng gửi đơn, rồi chụp ảnh hoặc chọn ảnh có sẵn."
+ },
+ {
+  "id": "p9-5",
+  "text": "Xem lại từng dòng, hệ thống gợi ý thanh nhôm và nhớ cách viết tắt của bạn cho lần sau. Chốt phiếu rồi mới tạo đơn hoặc nhập kho."
+ },
+ {
+  "id": "ch10",
+  "text": "Phần 10. Báo giá và công trình."
+ },
+ {
+  "id": "p10-1",
+  "text": "Bấm mục Báo giá, rồi Tạo báo giá. Nhập tên khách hàng, số điện thoại và địa chỉ công trình."
+ },
+ {
+  "id": "p10-2",
+  "text": "Ở danh sách hạng mục cửa, chọn hệ nhôm, loại cửa, màu, nhập chiều rộng và chiều cao, rồi chọn loại kính. Bấm Thêm hạng mục nếu báo giá có nhiều cửa."
+ },
+ {
+  "id": "p10-3",
+  "text": "Bấm Tính báo giá. Bảng xem trước hiện đơn giá, diện tích và thành tiền từng hạng mục, cùng tổng cộng."
+ },
+ {
+  "id": "p10-4",
+  "text": "Bấm Lưu báo giá. Báo giá nằm trong danh sách, kèm các nút tạo công trình, xuất Excel và PDF."
+ },
+ {
+  "id": "p10-5",
+  "text": "Bấm Công trình trên báo giá, rồi mở mục Công trình. Công trình mới hiện trong danh sách, kèm nút Bóc tách và đặt nhôm để tính nhu cầu nhôm cây."
+ },
+ {
+  "id": "ch11",
+  "text": "Phần 11. Công nợ và đối chiếu số liệu."
+ },
+ {
+  "id": "p11-1",
+  "text": "Mục Công nợ có hai phần. Phía trên là các yêu cầu thanh toán xưởng gửi từ điện thoại, chờ bạn xác nhận. Bên dưới là tổng còn phải thu từ xưởng."
+ },
+ {
+  "id": "p11-2",
+  "text": "Bấm vào một khoản công nợ trong bảng để xem chi tiết: tổng nợ, còn lại và lịch sử thanh toán."
+ },
+ {
+  "id": "p11-3",
+  "text": "Khi xưởng trả tiền trực tiếp, nhập số tiền vào ô Ghi nhận thanh toán trực tiếp, rồi bấm Ghi nhận thanh toán. Số còn lại tự giảm."
+ },
+ {
+  "id": "p11-4",
+  "text": "Mục Đối chiếu so sánh số đơn theo từng trạng thái và tổng giá trị của mỗi xưởng. Chọn toàn thời gian hoặc từng tháng."
+ },
+ {
+  "id": "ch12",
+  "text": "Phần 12. Hoá đơn, sổ doanh thu và hồ sơ thuế."
+ },
+ {
+  "id": "p12-1",
+  "text": "Mở mục Hoá đơn. Chọn một đơn đã giao xưởng ở danh sách, rồi bấm Lập từ đơn hàng. Cũng có thể lập hoá đơn trống để nhập tay."
+ },
+ {
+  "id": "p12-2",
+  "text": "Hoá đơn nháp hiện bên phải, đã điền sẵn hàng hoá, số lượng và đơn giá. Điền thông tin người mua rồi bấm Lưu nháp. Khi chắc chắn, bấm Phát hành qua nhà cung cấp, hoặc ghi số hoá đơn đã xuất ở phần mềm khác."
+ },
+ {
+  "id": "p12-3",
+  "text": "Tab Sổ doanh thu cho biết doanh thu cả năm so với ngưỡng mười tỷ đồng, kèm doanh thu từng tháng và thuế tạm tính. Có thể xuất sổ S một A và bảng kê hoá đơn ra Excel cho kế toán."
+ },
+ {
+  "id": "p12-4",
+  "text": "Tab Hồ sơ thuế dùng để khai báo mã số thuế, tên và địa chỉ đăng ký kinh doanh, ký hiệu hoá đơn, nhà cung cấp hoá đơn và cách tính thuế. Điền một lần rồi bấm Lưu hồ sơ thuế."
+ },
+ {
+  "id": "ch13",
+  "text": "Phần 13. Báo cáo tài chính và quản lý tài khoản."
+ },
+ {
+  "id": "p13-1",
+  "text": "Mục Báo cáo cho biết doanh thu và công nợ theo từng tháng. Chọn xem ba, sáu hoặc mười hai tháng gần nhất. Hai ô trên cùng là tổng doanh thu và công nợ còn mở."
+ },
+ {
+  "id": "p13-2",
+  "text": "Mục Tài khoản lưu thông tin cơ sở: tên, logo, địa chỉ, số điện thoại, email và trang web. Những thông tin này in trên đầu file PDF báo giá. Sửa xong bấm Lưu thay đổi."
+ },
+ {
+  "id": "p13-3",
+  "text": "Phía dưới là danh sách thiết bị đang đăng nhập. Mỗi nhà phân phối được tối đa hai máy tính và ba điện thoại cùng lúc. Bấm Đăng xuất ở một máy để nhường chỗ cho máy khác."
+ },
+ {
+  "id": "p13-4",
+  "text": "Dùng xong, nhất là trên máy dùng chung, hãy bấm Đăng xuất ở cuối thanh menu để bảo vệ dữ liệu."
+ },
+ {
+  "id": "outro",
+  "text": "Vậy là anh chị đã nắm các thao tác chính của trang quản lý nhà phân phối Eurohouse. Nếu cần hỗ trợ thêm, hãy liên hệ Eurohouse hoặc người phụ trách khu vực của anh chị. Chúc anh chị làm việc hiệu quả."
+ }
+]

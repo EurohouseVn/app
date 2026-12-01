@@ -1,0 +1,25 @@
+import { record } from './rec.mjs';
+const clip = async (page, h) => {
+  h.step('mo-hoa-don'); await h.wait(900);
+  await h.tap(page.getByRole('link', { name: 'Hoá đơn' })); await h.wait(2200);
+  h.step('chon-don');
+  const sel = page.getByLabel('Chọn đơn hàng để lập hoá đơn');
+  await sel.selectOption({ index: 1 }); await h.wait(700);
+  await h.shot('hd-chon-don', [{ at: sel, n: 1, side: 'left' }, { at: 'Lập từ đơn hàng', n: 2, side: 'right', up: 0 }, { at: 'Lập hoá đơn trống', n: 3, side: 'right', up: 0 }]);
+  await h.tap('Lập từ đơn hàng'); await h.wait(3000);
+  h.step('hoa-don-nhap');
+  await h.shot('hd-nhap', [{ at: page.getByLabel('Tên hàng dòng 1'), n: 1, side: 'left' }, { at: 'Lưu nháp', n: 2, side: 'right', up: 0 }, { at: 'Phát hành qua nhà cung cấp', n: 3, side: 'below', up: 0 }]);
+  await h.scroll(500, 900); await h.wait(500);
+  h.step('so-doanh-thu');
+  await h.scroll(-500, 400);
+  await h.tap('Sổ doanh thu'); await h.wait(2500);
+  await h.shot('hd-so-doanh-thu', [{ at: page.getByText('Sổ S1a-HKD (Excel)', { exact: false }), n: 1, side: 'right', up: 0 }, { at: page.getByText('Bảng kê hoá đơn (Excel)', { exact: false }), n: 2, side: 'right', up: 0 }]);
+  await h.scroll(400, 900); await h.wait(800);
+  h.step('ho-so-thue');
+  await h.scroll(-600, 300);
+  await h.tap('Hồ sơ thuế'); await h.wait(2500);
+  await h.shot('hd-ho-so-thue', [{ at: page.locator('label', { hasText: /^Mã số thuế/ }).first(), n: 1, side: 'left' }, { at: 'Lưu hồ sơ thuế', n: 2, side: 'right', up: 0 }]);
+  h.step('ket-qua'); await h.wait(800);
+};
+clip.warm = async (page, h) => { await h.go('/'); await h.wait(3000); };
+await record('s12-hoadon', clip);

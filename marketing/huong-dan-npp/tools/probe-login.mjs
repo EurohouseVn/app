@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'msedge' });
+const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+p.on('response', (r) => { if (r.url().includes('/auth/')) console.log(r.status(), r.url()); });
+await p.goto('http://localhost:3002/', { waitUntil: 'load' }); await p.waitForTimeout(2500);
+await p.locator('input').nth(0).fill('npp@eurohouse.vn'); await p.locator('input').nth(1).fill('Eurohouse@2026');
+await p.getByText('Vào hệ thống').click(); await p.waitForTimeout(4000);
+console.log((await p.locator('body').innerText()).slice(0, 400));
+await p.screenshot({ path: '../shots/_disc/after-login.png' });
+await b.close();

@@ -1,0 +1,27 @@
+import { record } from './rec.mjs';
+const inp = (page, re) => page.locator('label', { hasText: re }).locator('input').first();
+const clip = async (page, h) => {
+  h.step('mo-kinh'); await h.wait(900);
+  await h.tap(page.getByRole('link', { name: 'Kính' })); await h.wait(2200);
+  await h.shot('kinh-tong', [{ at: 'Mã đầu mã vạch', n: 1, side: 'left', box: false }, { at: 'Thêm mã đầu', n: 2, side: 'right', up: 0 }]);
+  h.step('nhap-kinh');
+  await h.scroll(560, 1200); await h.wait(700);
+  const sel = page.locator('label', { hasText: /^Mã đầu \(loại kính\)/ }).locator('select');
+  await sel.selectOption({ index: 1 }); await h.wait(500);
+  await h.type(inp(page, /^Rộng \(mm\)/), '1200', 80);
+  await h.type(inp(page, /^Cao \(mm\)/), '2000', 80);
+  await h.type(inp(page, /^Số tấm/), '3', 80);
+  await h.type(inp(page, /^Vị trí kệ/), 'Kệ B2', 70); await h.wait(700);
+  await h.shot('kinh-nhap', [{ at: sel, up: 1, n: 1, side: 'left' }, { at: inp(page, /^Rộng \(mm\)/), up: 1, n: 2, side: 'left' }, { at: inp(page, /^Số tấm/), up: 1, n: 3, side: 'left' }, { at: page.getByText('Mã vạch sẽ sinh ra'), n: 4, side: 'left', box: false }, { at: 'Nhập vào kho', n: 5, side: 'right', up: 0 }]);
+  h.step('luu-kinh');
+  await h.tap('Nhập vào kho'); await h.wait(2500);
+  h.step('in-nhan');
+  await h.scroll(560, 1100); await h.wait(700);
+  await h.shot('kinh-in', [{ at: page.getByRole('button', { name: 'In 1' }).first(), n: 1, side: 'left' }, { at: page.getByRole('button', { name: 'In 4' }).first(), n: 2, side: 'right' }]);
+  h.step('tram-in');
+  await h.tap(page.getByRole('link', { name: 'Trạm in' })); await h.wait(2200);
+  await h.shot('tram-in', [{ at: 'Bật trạm in', n: 1, side: 'right', up: 0 }, { at: 'Lệnh in gần đây', n: 2, side: 'left', box: false }]);
+  h.step('ket-qua'); await h.wait(1200);
+};
+clip.warm = async (page, h) => { await h.go('/'); await h.wait(3000); };
+await record('s08-kinh', clip);

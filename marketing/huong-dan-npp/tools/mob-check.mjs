@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'msedge' });
+const ctx = await b.newContext({ storageState: process.env.TEMP + '/eh-guide/hungphat-state.json', viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'vi-VN' });
+const p = await ctx.newPage();
+await p.goto('http://localhost:8090/quote', { waitUntil: 'load' }); await p.waitForTimeout(7000);
+console.log((await p.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 400));
+const lab = p.getByText('Đơn giá / m² (đ)', { exact: true }).first();
+await lab.scrollIntoViewIfNeeded();
+const i = lab.locator('xpath=following::input[1]');
+console.log('trước:', await i.inputValue());
+await i.click(); await p.keyboard.press('Control+A'); await p.keyboard.type('1250000', { delay: 50 }); await p.waitForTimeout(400);
+console.log('sau khi gõ 1250000:', await i.inputValue());
+await p.keyboard.press('Backspace'); console.log('sau xoá 1 số:', await i.inputValue());
+await p.screenshot({ path: '../shots/_disc/mob-quote.png' });
+await b.close();

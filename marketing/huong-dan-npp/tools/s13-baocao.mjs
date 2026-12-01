@@ -1,0 +1,20 @@
+import { record } from './rec.mjs';
+const clip = async (page, h) => {
+  h.step('mo-bao-cao'); await h.wait(900);
+  await h.tap(page.getByRole('link', { name: 'Báo cáo' })); await h.wait(2200);
+  await h.shot('bc-tong', [{ at: '12 tháng gần nhất', n: 1, side: 'left', up: 0 }, { at: 'Tổng doanh thu', up: 1, n: 2, side: 'left' }, { at: 'Công nợ còn mở', up: 1, n: 3, side: 'left' }]);
+  await h.tap('12 tháng gần nhất'); await h.wait(1500);
+  await h.scroll(400, 900); await h.wait(900);
+  h.step('mo-tai-khoan');
+  await h.scroll(-400, 300);
+  await h.tap(page.getByRole('link', { name: 'Tài khoản' })); await h.wait(2500);
+  await h.shot('tk-tong', [{ at: 'Tên cơ sở sản xuất / Đại lý', up: 1, n: 1, side: 'left' }, { at: 'Lưu Thay Đổi', n: 2, side: 'right', up: 0 }]);
+  h.step('thiet-bi');
+  await h.scroll(600, 1000); await h.wait(800);
+  await h.shot('tk-thiet-bi', [{ at: 'Thiết bị đang đăng nhập', n: 1, side: 'left', box: false }, { at: 'Máy này', n: 2, side: 'right', up: 0 }]);
+  h.step('dang-xuat'); await h.wait(600);
+  await h.shot('tk-dang-xuat', [{ at: page.locator('button.npp-logout'), n: 1, side: 'right' }]);
+  h.step('ket-qua'); await h.wait(800);
+};
+clip.warm = async (page, h) => { await h.go('/'); await h.wait(3000); };
+await record('s13-baocao', clip);

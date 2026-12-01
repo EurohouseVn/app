@@ -1,0 +1,12 @@
+import { login, call } from './api.mjs';
+import fs from 'node:fs';
+const st = JSON.parse(fs.readFileSync(process.env.TEMP + '/eh-guide/npp-state.json', 'utf8'));
+const t = JSON.parse(st.origins[0].localStorage.find((x) => x.name === 'eurohouse-npp-user').value).token;
+const list = await call(t, 'GET', '/npp/orders?page=1&pageSize=20');
+const o = list.items.find((x) => x.code.endsWith('261130-01'));
+console.log('đơn', o.code, o.status);
+if (o.status === 'NEW') await call(t, 'POST', `/npp/orders/${o.id}/receive`);
+const raw = await fetch('http://localhost:3001/api' + `/npp/orders/${o.id}/delivery`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t, 'Idempotency-Key': 'e2e-' + Date.now() }, body: JSON.stringify({ colorLines: [{ colorCode: 'XAM_NGOC_TRAI', basis: 'BUNDLE', actualKg: 11.8, unitPricePerKg: 100000 }], processingFeePerKg: 20000 }) });
+const r = await raw.json(); console.log(raw.status, r.totalAmount, r.pricingNote);
+const d = await call(t, 'GET', `/npp/orders/${o.id}`);
+console.log(JSON.stringify(d.colorWeighings ?? d.weighings ?? null));

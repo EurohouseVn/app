@@ -1,0 +1,21 @@
+import { record } from './rec.mjs';
+const clip = async (page, h) => {
+  h.step('mo-cong-no'); await h.wait(900);
+  await h.tap(page.getByRole('link', { name: 'Công nợ' })); await h.wait(2200);
+  await h.shot('cn-tong', [{ at: 'Yêu cầu thanh toán chờ xác nhận', n: 1, side: 'left', box: false }, { at: 'Tổng còn phải thu từ xưởng', up: 1, n: 2, side: 'left' }]);
+  h.step('chon-no');
+  await h.scroll(300, 800); await h.wait(500);
+  await h.tap(page.locator('tbody tr', { hasText: '48.500.000' }).first()); await h.wait(1800);
+  await h.shot('cn-chi-tiet', [{ at: page.locator('tbody tr', { hasText: '48.500.000' }).first(), n: 1, side: 'left' }]);
+  h.step('ghi-nhan');
+  await h.type(page.getByPlaceholder('Số tiền'), '5000000', 80); await h.wait(600);
+  await h.shot('cn-ghi-nhan', [{ at: page.getByPlaceholder('Số tiền'), up: 1, n: 1, side: 'left' }, { at: 'Ghi nhận thanh toán', n: 2, side: 'right', up: 0 }]);
+  await h.tap('Ghi nhận thanh toán'); await h.wait(2500);
+  h.step('doi-chieu');
+  await h.tap(page.getByRole('link', { name: 'Đối chiếu' })); await h.wait(2200);
+  await h.shot('dc-tong', [{ at: page.getByText('Toàn thời gian', { exact: true }).first(), n: 1, side: 'left' }, { at: page.locator('tbody tr').first(), n: 2, side: 'left' }]);
+  await h.tap(page.getByText('Tháng 11/2026', { exact: true }).first()); await h.wait(1500);
+  h.step('ket-qua'); await h.wait(800);
+};
+clip.warm = async (page, h) => { await h.go('/'); await h.wait(3000); };
+await record('s11-congno', clip);

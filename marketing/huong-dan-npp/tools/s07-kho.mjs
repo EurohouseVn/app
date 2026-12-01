@@ -1,0 +1,26 @@
+import { record } from './rec.mjs';
+const clip = async (page, h) => {
+  h.step('mo-kho'); await h.wait(900);
+  await h.tap(page.getByRole('link', { name: 'Kho hàng' })); await h.wait(2200);
+  await h.shot('kho-tong', [{ at: 'Tổng tồn NPP', up: 1, n: 1, side: 'left' }, { at: 'Chọn cả 6 màu', n: 2, side: 'right', up: 0 }]);
+  h.step('loc-he');
+  await h.scroll(420, 1000); await h.wait(600);
+  await h.tap('EU-70'); await h.wait(1400);
+  await h.shot('kho-he', [{ at: 'EU-70', n: 1, side: 'right', up: 0 }, { at: page.locator('tbody tr', { hasText: 'E70' }).first(), n: 2, side: 'left' }]);
+  h.step('mo-phu-kien');
+  await h.tap(page.getByRole('link', { name: 'Phụ kiện' })); await h.wait(2200);
+  await h.shot('pk-tong', [{ at: 'Nhập kho bằng ảnh chụp', n: 1, side: 'left', box: false }, { at: '% lãi trên giá nhập', n: 2, side: 'left', up: 1 }]);
+  h.step('them-pk');
+  await h.scroll(380, 900); await h.wait(500);
+  await h.type(page.locator('label', { hasText: 'Tên phụ kiện' }).locator('input').first(), 'Bản lề 4D inox', 60);
+  await h.type(page.locator('label', { hasText: 'Hãng' }).locator('input').first(), 'Hafele', 60);
+  await h.type(page.locator('label', { hasText: /^Số lượng/ }).locator('input').first(), '50', 80);
+  await h.type(page.locator('label', { hasText: /^Giá nhập/ }).locator('input').first(), '85000', 70); await h.wait(700);
+  await h.shot('pk-nhap', [{ at: page.locator('label', { hasText: 'Tên phụ kiện' }).locator('input').first(), up: 1, n: 1, side: 'left' }, { at: page.locator('label', { hasText: /^Giá nhập/ }).locator('input').first(), up: 1, n: 2, side: 'left' }, { at: 'Lưu phụ kiện', n: 3, side: 'right', up: 0 }]);
+  h.step('luu-pk');
+  await h.tap('Lưu phụ kiện'); await h.wait(2500);
+  h.step('ket-qua'); await h.scroll(500, 900); await h.wait(1200);
+  await h.shot('pk-da-luu', [{ at: page.locator('tbody tr').first(), n: 1, side: 'left' }]);
+};
+clip.warm = async (page, h) => { await h.go('/'); await h.wait(3000); };
+await record('s07-kho', clip);
