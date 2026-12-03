@@ -155,3 +155,45 @@ test('project order draft allows the same CSSX organization and resolves legacy 
   assert.equal(draft.items.length, 1);
   assert.equal(draft.items[0].productCode, 'TQ01');
 });
+
+test('profile exposes a normalized aluminum brand profile and saves edits scoped to the organization', async () => {
+  const updates: Array<Record<string, unknown>> = [];
+  let organization: Record<string, unknown> = { id: 'factory-own', code: 'C', type: 'FACTORY', name: 'X', aluminumProfile: null };
+  const prisma = {
+    user: { findUnique: async () => ({ id: 'u', displayName: 'X', role: 'FACTORY', organizationId: 'factory-own', organization }) },
+    organization: {
+      update: async (args: { data: Record<string, unknown> }) => {
+        updates.push(args.data);
+        organization = { ...organization, ...args.data };
+        return organization;
+      },
+    },
+  };
+  const service = new QuotationsService(prisma as never, {} as never, {} as never);
+  assert.deepEqual((await service.getNppProfile('u'))?.aluminumProfile, { eurohouse: true, others: [] });
+  const saved = await service.updateNppProfile('u', {
+    aluminumProfile: { eurohouse: false, others: [{ name: ' Xingfa ', colors: ['Trắng', 'trắng'], systems: ['Hệ 55'], doorTypes: ['Cửa lùa'] }] },
+  });
+  assert.deepEqual(updates[0].aluminumProfile, { eurohouse: false, others: [{ name: 'Xingfa', colors: ['Trắng'], systems: ['Hệ 55'], doorTypes: ['Cửa lùa'] }] });
+  assert.equal((saved?.aluminumProfile as { eurohouse: boolean }).eurohouse, false);
+});
+
+test('quotation stores and returns its aluminum brand', async () => {
+  let created: Record<string, unknown> = {};
+  const prisma = {
+    quotation: {
+      count: async () => 0,
+      create: async (args: { data: Record<string, unknown> }) => {
+        created = args.data;
+        return { ...args.data, id: 'q1', code: 'BG-1', createdAt: new Date('2026-12-03T00:00:00Z'), items: [] };
+      },
+    },
+  };
+  const service = new QuotationsService(prisma as never, {} as never, {} as never);
+  const input = { items: [], accessoryCost: 0, laborCost: 0, installCost: 0, depreciation: 0, profitPct: 0 };
+  const record = await service.createQuotation({ ...input, aluminumBrand: '  Xingfa ' }, 'u');
+  assert.equal(created.aluminumBrand, 'Xingfa');
+  assert.equal(record.aluminumBrand, 'Xingfa');
+  await service.createQuotation(input, 'u');
+  assert.equal(created.aluminumBrand, 'Eurohouse');
+});

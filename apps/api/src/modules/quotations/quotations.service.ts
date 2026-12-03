@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { QuotationInput, QuotationResult, QuotationRecord } from '@eurohouse/types';
+import { normalizeAluminumProfile, normalizeQuotationBrand } from '@eurohouse/types';
 import type { JwtUser } from '../../auth/current-user.decorator';
 import { QuotationBomService } from './quotation-bom.service';
 import { nextProjectCode, type ProjectCodeDatabase } from '../projects/project-code';
@@ -30,17 +31,21 @@ export class QuotationsService {
       mainCategories: organization?.mainCategories || '',
       email: organization?.email || user.email || '',
       fanpage: organization?.fanpage || '',
+      aluminumProfile: normalizeAluminumProfile(organization?.aluminumProfile),
     };
   }
 
   private profileUpdate(data: Record<string, unknown>) {
     const fields = ['productionName', 'logoUrl', 'mainCategories', 'email', 'fanpage', 'address', 'phone'] as const;
-    const update: Record<string, string> = {};
+    const update: Record<string, any> = {};
     fields.forEach((field) => {
       if (Object.prototype.hasOwnProperty.call(data, field) && typeof data[field] === 'string') {
         update[field] = data[field].trim();
       }
     });
+    if (Object.prototype.hasOwnProperty.call(data, 'aluminumProfile')) {
+      update.aluminumProfile = normalizeAluminumProfile(data.aluminumProfile);
+    }
     if (update.productionName) update.name = update.productionName;
     return update;
   }
@@ -262,6 +267,7 @@ export class QuotationsService {
         code, createdById: userId ?? null, 
         customerName: input.customerName ?? '', customerPhone: input.customerPhone ?? '', customerAddress: input.customerAddress ?? '',
         notes: input.notes ?? '',
+        aluminumBrand: normalizeQuotationBrand(input.aluminumBrand),
         isFinalSettlement: input.isFinalSettlement ?? false,
         depositAmount: input.depositAmount ?? 0,
         accessoryCost: input.accessoryCost, laborCost: input.laborCost, installCost: input.installCost, 
@@ -301,6 +307,7 @@ export class QuotationsService {
       data: {
         customerName: input.customerName ?? '', customerPhone: input.customerPhone ?? '', customerAddress: input.customerAddress ?? '',
         notes: input.notes ?? '',
+        aluminumBrand: normalizeQuotationBrand(input.aluminumBrand),
         isFinalSettlement: input.isFinalSettlement ?? false,
         depositAmount: input.depositAmount ?? 0,
         accessoryCost: input.accessoryCost, laborCost: input.laborCost, installCost: input.installCost, 
@@ -351,6 +358,7 @@ export class QuotationsService {
     return {
       id: q.id, code: q.code, createdById: q.createdById, createdAt: q.createdAt.toISOString(), customerName: q.customerName,
       customerPhone: q.customerPhone, customerAddress: q.customerAddress, notes: q.notes,
+      aluminumBrand: normalizeQuotationBrand(q.aluminumBrand),
       isFinalSettlement: q.isFinalSettlement ?? false,
       depositAmount,
       remainingAmount,

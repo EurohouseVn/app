@@ -3,6 +3,7 @@ export type UserRole = 'ADMIN' | 'STAFF' | 'NPP' | 'DAILY' | 'FACTORY';
 export * from './formulaSystemVisibility.js';
 export * from './accessScopes.js';
 export * from './eurohouseAccess.js';
+export * from './aluminumBrands.js';
 export * from './formulaAccess.js';
 import { INTERNAL_MODULES } from './accessScopes.js';
 import type { FormulaCapability } from './formulaAccess.js';
@@ -517,6 +518,8 @@ export interface QuotationInput {
   customerPhone?: string;
   customerAddress?: string;
   notes?: string;
+  /** Hãng nhôm của báo giá; mặc định Eurohouse. */
+  aluminumBrand?: string;
   isFinalSettlement?: boolean;
   depositAmount?: number;
   items: QuotationItemInput[];
@@ -565,6 +568,7 @@ export interface QuotationRecord extends Omit<QuotationResult, 'items'> {
   customerPhone: string;
   customerAddress: string;
   notes?: string;
+  aluminumBrand?: string;
   createdById?: string;
   isFinalSettlement?: boolean;
   depositAmount?: number;

@@ -115,7 +115,8 @@ export class QuotationPdfService {
       };
 
       let cursorY = drawDocumentHeader();
-      const customerHeight = quotation.customerAddress ? 62 : 50;
+      const customerHeight = quotation.customerAddress ? 76 : 64;
+      const brandLabel = quotation.aluminumBrand || 'Eurohouse';
       doc.roundedRect(left, cursorY, contentWidth, customerHeight, 5).fillAndStroke(PDF_COLORS.soft, PDF_COLORS.line);
       doc.font('bold').fontSize(9.5).fillColor(PDF_COLORS.ink)
         .text(`Kính gửi: ${quotation.customerName || 'Quý khách hàng'}`, left + 12, cursorY + 9, { width: contentWidth * 0.54 });
@@ -124,6 +125,7 @@ export class QuotationPdfService {
       if (quotation.customerAddress) {
         doc.text(`Địa chỉ công trình: ${quotation.customerAddress}`, left + 12, cursorY + 42, { width: contentWidth * 0.62, lineBreak: false, ellipsis: true });
       }
+      doc.text(`Hãng nhôm: ${brandLabel}`, left + 12, cursorY + (quotation.customerAddress ? 57 : 42), { width: contentWidth * 0.62, lineBreak: false, ellipsis: true });
       const intro = isFinal
         ? 'Kính gửi Quý khách bảng quyết toán các hạng mục đã thực hiện.'
         : kind === 'estimate'

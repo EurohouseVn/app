@@ -25,6 +25,8 @@ model Organization {
   mainCategories String?
   email          String?
   fanpage        String?
+  // Hãng nhôm cơ sở đang sản xuất: { eurohouse: boolean, others: [{ name, colors[], systems[], doorTypes[] }] }
+  aluminumProfile Json?
 
   users                  User[]
   managedByNppId         String?
@@ -677,6 +679,7 @@ model Quotation {
   customerName    String          @default("")
   customerPhone   String          @default("")
   customerAddress String          @default("")
+  aluminumBrand   String          @default("Eurohouse") // Hãng nhôm của báo giá (Eurohouse hoặc tên hãng khác từ hồ sơ cơ sở)
   items           QuotationItem[]
 
   // Tổng hợp chi phí từ các items

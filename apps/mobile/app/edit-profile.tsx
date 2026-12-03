@@ -5,7 +5,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { assetUrl, ApiError } from '../src/lib/api';
 import { Icon } from '../src/components/Icon';
 import { api } from '../src/lib/api';
-import { Button, Card, Field, Input, Loading, SectionHead, SubHeader, ws, wsStyles } from '../src/components/ws';
+import { Button, Card, Chip, Field, Input, Loading, SectionHead, SubHeader, ws, wsStyles } from '../src/components/ws';
+import { normalizeAluminumProfile, MAX_OTHER_BRANDS, type AluminumBrandProfile, type OtherAluminumBrand } from '@eurohouse/types';
 
 type LogoUploadResponse = {
   url: string;
@@ -20,6 +21,7 @@ type WorkshopProfileResponse = {
   phone?: string;
   email?: string;
   fanpage?: string;
+  aluminumProfile?: AluminumBrandProfile;
 };
 
 const allowedLogoTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -60,6 +62,29 @@ async function appendLogo(formData: FormData, asset: ImagePicker.ImagePickerAsse
   formData.append('logo', nativeFile);
 }
 
+type ListKey = 'colors' | 'systems' | 'doorTypes';
+
+function TagListInput({ label, placeholder, values, onChange }: { label: string; placeholder: string; values: string[]; onChange: (values: string[]) => void }) {
+  const [draft, setDraft] = useState('');
+  const add = () => {
+    const text = draft.trim();
+    if (!text) return;
+    if (!values.some(v => v.toLowerCase() === text.toLowerCase())) onChange([...values, text]);
+    setDraft('');
+  };
+  return (
+    <Field label={label}>
+      <View style={styles.tagRow}>
+        {values.map(v => <Chip key={v} label={`${v}  ✕`} active onPress={() => onChange(values.filter(x => x !== v))} />)}
+      </View>
+      <View style={styles.addRow}>
+        <View style={wsStyles.grow}><Input value={draft} onChangeText={setDraft} placeholder={placeholder} onSubmitEditing={add} returnKeyType="done" /></View>
+        <Button label="Thêm" variant="soft" onPress={add} disabled={!draft.trim()} />
+      </View>
+    </Field>
+  );
+}
+
 export default function SettingsScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -72,6 +97,8 @@ export default function SettingsScreen() {
     email: '',
     fanpage: ''
   });
+  const [alu, setAlu] = useState<AluminumBrandProfile>(normalizeAluminumProfile(null));
+  const [aluOthers, setAluOthers] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -87,6 +114,9 @@ export default function SettingsScreen() {
           fanpage: res.fanpage || '',
           mainCategories: res.mainCategories || ''
         });
+        const profile = normalizeAluminumProfile(res.aluminumProfile);
+        setAlu(profile);
+        setAluOthers(profile.others.length > 0);
         setLoading(false);
       }).catch(() => {
         if (active) setLoading(false);
@@ -98,13 +128,33 @@ export default function SettingsScreen() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await api.put('/npp/profile', form);
+      const cleaned = normalizeAluminumProfile({ eurohouse: alu.eurohouse, others: aluOthers ? alu.others : [] });
+      if (!cleaned.eurohouse && cleaned.others.length === 0) {
+        Alert.alert('Chọn hãng nhôm', 'Hãy chọn Eurohouse hoặc nhập ít nhất một hãng nhôm khác có tên.');
+        setSaving(false);
+        return;
+      }
+      await api.put('/npp/profile', { ...form, aluminumProfile: cleaned });
       Alert.alert('Đã lưu', 'Hồ sơ cơ sở đã được cập nhật.');
       router.back();
     } catch {
       Alert.alert('Chưa lưu được', 'Vui lòng thử lại.');
     }
     setSaving(false);
+  };
+
+  const setOther = (index: number, patch: Partial<OtherAluminumBrand>) =>
+    setAlu(p => ({ ...p, others: p.others.map((b, i) => (i === index ? { ...b, ...patch } : b)) }));
+  const addOther = () => setAlu(p => (p.others.length >= MAX_OTHER_BRANDS ? p : { ...p, others: [...p.others, { name: '', colors: [], systems: [], doorTypes: [] }] }));
+  const toggleOthers = () => {
+    const next = !aluOthers;
+    setAluOthers(next);
+    if (next && alu.others.length === 0) addOther();
+    if (!next && !alu.eurohouse) setAlu(p => ({ ...p, eurohouse: true }));
+  };
+  const toggleEurohouse = () => {
+    if (alu.eurohouse && !aluOthers) return;
+    setAlu(p => ({ ...p, eurohouse: !p.eurohouse }));
   };
 
   const update = (k: keyof typeof form, v: string) => setForm(p => ({ ...p, [k]: v }));
@@ -176,6 +226,24 @@ export default function SettingsScreen() {
             <Field label="Email"><Input value={form.email} onChangeText={(t) => update('email', t)} placeholder="lienhe@..." keyboardType="email-address" autoCapitalize="none" /></Field>
             <Field label="Fanpage / website"><Input value={form.fanpage} onChangeText={(t) => update('fanpage', t)} placeholder="facebook.com/..." autoCapitalize="none" /></Field>
           </Card>
+          <SectionHead title="Hãng nhôm đang sản xuất" sub="Chọn Eurohouse và/hoặc dòng nhôm khác" />
+          <Card>
+            <View style={styles.tagRow}>
+              <Chip label="Eurohouse" active={alu.eurohouse} onPress={toggleEurohouse} />
+              <Chip label="Dòng nhôm khác" active={aluOthers} onPress={toggleOthers} />
+            </View>
+            {alu.eurohouse ? <Text style={wsStyles.hint}>Eurohouse: màu sắc, hệ nhôm, loại cửa, đặt nhôm và công thức cắt giữ nguyên như hiện nay.</Text> : null}
+          </Card>
+          {aluOthers ? alu.others.map((brand, index) => (
+            <Card key={index}>
+              <Field label={`Tên hãng nhôm ${index + 1}`}><Input value={brand.name} onChangeText={(t) => setOther(index, { name: t })} placeholder="Ví dụ: Xingfa, Việt Pháp..." /></Field>
+              <TagListInput label="Màu sắc" placeholder="Ví dụ: Trắng sứ" values={brand.colors} onChange={(v) => setOther(index, { colors: v })} />
+              <TagListInput label="Hệ nhôm" placeholder="Ví dụ: Hệ 55" values={brand.systems} onChange={(v) => setOther(index, { systems: v })} />
+              <TagListInput label="Loại cửa" placeholder="Ví dụ: Cửa lùa 2 cánh" values={brand.doorTypes} onChange={(v) => setOther(index, { doorTypes: v })} />
+              <Pressable accessibilityRole="button" onPress={() => setAlu(p => ({ ...p, others: p.others.filter((_, i) => i !== index) }))} style={styles.removeLogo}><Text style={styles.removeLogoText}>Xoá hãng này</Text></Pressable>
+            </Card>
+          )) : null}
+          {aluOthers && alu.others.length < MAX_OTHER_BRANDS ? <Button label="Thêm hãng nhôm khác" icon="plus" variant="soft" onPress={addOther} /> : null}
           <Text style={wsStyles.hint}>Thông tin và logo chỉ thuộc cơ sở đang đăng nhập.</Text>
         </ScrollView>
       )}
@@ -195,5 +263,7 @@ const styles = StyleSheet.create({
   logoTitle: { color: ws.ink, fontSize: 13.5, fontWeight: '800' },
   removeLogo: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 4 },
   removeLogoText: { color: ws.dangerText, fontSize: 12.5, fontWeight: '800' },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: ws.surface, borderTopWidth: 1, borderTopColor: ws.line, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 },
 });

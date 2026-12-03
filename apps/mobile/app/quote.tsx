@@ -15,6 +15,8 @@ import { useAuth } from '../src/lib/auth';
 import { canCallFormulaApi, guardFormulaCall } from '../src/lib/formulaAccess';
 import { getInstallationIdentity } from '../src/lib/installationIdentity';
 import { calculateGuestQuote, saveGuestQuote } from '../src/lib/localGuestQuotes';
+import { listBrandChoices, normalizeAluminumProfile, type AluminumBrandProfile } from '@eurohouse/types';
+import { brandFieldOptions, itemsForBrandChange } from '../src/lib/quoteBrand';
 
 function num(v: string | number): number { return Number(String(v).replace(/[^\d.-]/g, '')) || 0; }
 
@@ -95,6 +97,8 @@ function AuthenticatedQuoteScreen() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
+  const [aluminumBrand, setAluminumBrand] = useState('Eurohouse');
+  const [brandProfile, setBrandProfile] = useState<AluminumBrandProfile>(normalizeAluminumProfile(null));
   const [items, setItems] = useState<MobileQuotationItemInput[]>([
     { name: 'D1-Cửa chính', color: 'Màu Café Metalic', system: 'Hệ Thuỷ lực', doorType: 'Cửa TL 1 cánh 140', widthMm: 1200, heightMm: 2200, wallHugging: 'Non', quantity: 1, pricePerM2: 2800000, includesAccessories: true, accessoriesPrice: 0, phaoDinhName: '', phaoDinhLength: '', phaoDinhPrice: '' }
   ]);
@@ -140,6 +144,20 @@ function AuthenticatedQuoteScreen() {
   const isEditing = !!id;
 
   useEffect(() => {
+    api.get<{ aluminumProfile?: AluminumBrandProfile }>('/npp/profile')
+      .then(res => setBrandProfile(normalizeAluminumProfile(res?.aluminumProfile)))
+      .catch(() => setBrandProfile(normalizeAluminumProfile(null)));
+  }, []);
+
+  const brandOptions = brandFieldOptions(brandProfile, aluminumBrand);
+  const brandChoices = listBrandChoices(brandProfile);
+  const changeBrand = (brand: string) => {
+    setAluminumBrand(brand);
+    setItems(prev => itemsForBrandChange(prev, brandProfile, brand) as typeof prev);
+    setResult(null);
+  };
+
+  useEffect(() => {
     if (id) {
       setBusy(true);
       api.get<QuotationRecord>(`/quotations/${id}`)
@@ -150,6 +168,7 @@ function AuthenticatedQuoteScreen() {
           setCustomerName(record.customerName || '');
           setCustomerPhone(record.customerPhone || '');
           setCustomerAddress(record.customerAddress || '');
+          setAluminumBrand(record.aluminumBrand || 'Eurohouse');
           setGlobalCosts({
             accessoryCost: String(record.accessoryCost || '0'),
             laborCost: String(record.laborCost || '0'),
@@ -355,6 +374,7 @@ function AuthenticatedQuoteScreen() {
       customerName,
       customerPhone,
       customerAddress,
+      aluminumBrand,
       items: items.map(i => ({ 
         ...i, 
         widthMm: num(i.widthMm), 
@@ -591,6 +611,8 @@ function AuthenticatedQuoteScreen() {
           chanSongType: item
         });
       }
+    } else if (selectModal.field === 'aluminumBrand') {
+      changeBrand(item);
     } else if (selectModal.index !== null) {
       updateItem(selectModal.index, selectModal.field, item);
     }
@@ -599,6 +621,7 @@ function AuthenticatedQuoteScreen() {
 
   const selectedValue = (() => {
     if (selectModal.field === 'phaoDinhDirect') return phaoDinh.name || 'Không';
+    if (selectModal.field === 'aluminumBrand') return aluminumBrand;
     if (selectModal.index === null) return undefined;
     const current = items[selectModal.index] as any;
     if (!current) return undefined;
@@ -636,6 +659,8 @@ function AuthenticatedQuoteScreen() {
             <View style={wsStyles.half}><FieldLabel>Số điện thoại</FieldLabel><Input value={customerPhone} onChangeText={setCustomerPhone} placeholder="09..." keyboardType="phone-pad" /></View>
           </View>
           <Field label="Địa chỉ"><Input value={customerAddress} onChangeText={setCustomerAddress} placeholder="Số nhà, đường..." /></Field>
+          <Field label="Hãng nhôm"><SelectBox value={aluminumBrand} placeholder="Chọn hãng nhôm" onPress={() => openSelect('Chọn hãng nhôm', brandChoices.length ? brandChoices : ['Eurohouse'], 'aluminumBrand', null)} /></Field>
+          {brandOptions ? <Text style={wsStyles.hint}>Màu sắc, hệ nhôm, loại cửa lấy theo nội dung đã nhập ở Hồ sơ cơ sở.</Text> : null}
         </Card>
 
         <SectionHead title="Hạng mục cửa" sub={`${items.length} hạng mục`} />
@@ -655,14 +680,14 @@ function AuthenticatedQuoteScreen() {
 
               <View style={wsStyles.row}>
                 <View style={wsStyles.half}><FieldLabel>Ký hiệu</FieldLabel><SelectBox value={item.name} placeholder="Ký hiệu" onPress={() => openSelect('Chọn ký hiệu', ['D1-Cửa chính', 'D2', 'D3', 'CS1', 'CS2', 'CS3', 'VK1', 'VK2', 'VK3', 'OFix 1', 'OFix 2', 'Other'], 'name', index)} /></View>
-                <View style={wsStyles.half}><FieldLabel>Màu sắc</FieldLabel><SelectBox value={item.color} placeholder="Màu" onPress={() => openSelect('Chọn màu sắc', COLORS, 'color', index)} /></View>
+                <View style={wsStyles.half}><FieldLabel>Màu sắc</FieldLabel>{brandOptions && brandOptions.colors.length === 0 ? <Input value={item.color || ''} onChangeText={(v) => updateItem(index, 'color', v)} placeholder="Nhập màu" /> : <SelectBox value={item.color} placeholder="Màu" onPress={() => openSelect('Chọn màu sắc', brandOptions ? brandOptions.colors : COLORS, 'color', index)} />}</View>
               </View>
               <View style={[wsStyles.row, styles.gapTop]}>
-                <View style={wsStyles.half}><FieldLabel>Hệ nhôm</FieldLabel><SelectBox value={item.system} placeholder="Hệ nhôm" onPress={() => openSelect('Chọn hệ nhôm', getSystemOptions(item.name, item.color), 'system', index)} /></View>
-                <View style={wsStyles.half}><FieldLabel>Loại cửa (mẫu)</FieldLabel><SelectBox value={item.doorType} placeholder="Loại cửa" onPress={() => openSelect('Chọn kiểu cửa', getDoorTypeOptions(item.name || '', item.system || ''), 'doorType', index)} /></View>
+                <View style={wsStyles.half}><FieldLabel>Hệ nhôm</FieldLabel>{brandOptions && brandOptions.systems.length === 0 ? <Input value={item.system || ''} onChangeText={(v) => updateItem(index, 'system', v)} placeholder="Nhập hệ nhôm" /> : <SelectBox value={item.system} placeholder="Hệ nhôm" onPress={() => openSelect('Chọn hệ nhôm', brandOptions ? brandOptions.systems : getSystemOptions(item.name, item.color), 'system', index)} />}</View>
+                <View style={wsStyles.half}><FieldLabel>Loại cửa (mẫu)</FieldLabel>{brandOptions && brandOptions.doorTypes.length === 0 ? <Input value={item.doorType || ''} onChangeText={(v) => updateItem(index, 'doorType', v)} placeholder="Nhập loại cửa" /> : <SelectBox value={item.doorType} placeholder="Loại cửa" onPress={() => openSelect('Chọn kiểu cửa', brandOptions ? brandOptions.doorTypes : getDoorTypeOptions(item.name || '', item.system || ''), 'doorType', index)} />}</View>
               </View>
 
-              {formulaEnabled ? (
+              {formulaEnabled && !brandOptions ? (
                 <Pressable style={[styles.formulaPicker, item.templateId && styles.formulaPickerOn]} onPress={() => openTemplateModal(index)}>
                   <Icon name={item.templateId ? 'check-circle' : 'tool'} size={17} color={item.templateId ? ws.success : ws.orangeText} />
                   <View style={wsStyles.grow}>
@@ -788,7 +813,7 @@ function AuthenticatedQuoteScreen() {
 
         {result ? (
           <>
-            <SectionHead title="Xem trước dự toán" sub="Kéo ngang để xem đủ các cột" />
+            <SectionHead title="Xem trước dự toán" sub={`Hãng nhôm: ${aluminumBrand} · Kéo ngang để xem đủ các cột`} />
             <Card padded={false}>
               <ScrollView horizontal showsHorizontalScrollIndicator>
                 <View style={styles.table}>
@@ -860,7 +885,7 @@ function AuthenticatedQuoteScreen() {
             </View>
             <View style={styles.actionGrid}>
               <Button label="Sinh hợp đồng" icon="file-text" variant="secondary" onPress={() => saved && router.push({ pathname: '/contract', params: { quotationId: saved.id } })} disabled={busy || !saved} style={wsStyles.half} />
-              {formulaEnabled ? <Button label="Tối ưu cắt" icon="tool" variant="secondary" onPress={runCuttingOptimizer} disabled={busy} style={wsStyles.half} /> : <View style={wsStyles.half} />}
+              {formulaEnabled && !brandOptions ? <Button label="Tối ưu cắt" icon="tool" variant="secondary" onPress={runCuttingOptimizer} disabled={busy} style={wsStyles.half} /> : <View style={wsStyles.half} />}
             </View>
             {!saved ? <Text style={wsStyles.hint}>Lưu dự toán trước để xuất PDF, sinh hợp đồng, đặt nhôm hoặc tạo công trình.</Text> : null}
 
