@@ -12,11 +12,13 @@ import { ManagedCuttingPlanService } from './managed-cutting-plan.service';
 import { CuttingPlanPdfService } from './cutting-plan-pdf.service';
 import { InventoryModule } from '../inventory/inventory.module';
 import { QuotationContractPdfService } from './quotation-contract-pdf.service';
+import { QuotationCostService } from './quotation-cost.service';
+import { CatalogModule } from '../catalog/catalog.module';
 
 @Module({
-  imports: [PrismaModule, InventoryModule, MulterModule.register({ dest: './uploads' })],
+  imports: [PrismaModule, InventoryModule, CatalogModule, MulterModule.register({ dest: './uploads' })],
   controllers: [QuotationsController, SystemFormulasController],
-  providers: [QuotationsService, QuotationPdfService, QuotationContractPdfService, FormulaEvaluatorService, CuttingOptimizerService, QuotationBomService, ManagedCuttingPlanService, CuttingPlanPdfService],
+  providers: [QuotationsService, QuotationPdfService, QuotationContractPdfService, FormulaEvaluatorService, CuttingOptimizerService, QuotationBomService, QuotationCostService, ManagedCuttingPlanService, CuttingPlanPdfService],
   exports: [QuotationsService, QuotationBomService, FormulaEvaluatorService, CuttingOptimizerService],
 })
 export class QuotationsModule {}

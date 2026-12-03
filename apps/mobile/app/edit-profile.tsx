@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { assetUrl, ApiError } from '../src/lib/api';
 import { Icon } from '../src/components/Icon';
 import { api } from '../src/lib/api';
-import { Button, Card, Chip, Field, Input, Loading, SectionHead, SubHeader, ws, wsStyles } from '../src/components/ws';
+import { Button, Card, Chip, Field, Input, Loading, MoneyInput, SectionHead, SubHeader, ws, wsStyles } from '../src/components/ws';
 import { normalizeAluminumProfile, MAX_OTHER_BRANDS, type AluminumBrandProfile, type OtherAluminumBrand } from '@eurohouse/types';
 
 type LogoUploadResponse = {
@@ -145,7 +145,7 @@ export default function SettingsScreen() {
 
   const setOther = (index: number, patch: Partial<OtherAluminumBrand>) =>
     setAlu(p => ({ ...p, others: p.others.map((b, i) => (i === index ? { ...b, ...patch } : b)) }));
-  const addOther = () => setAlu(p => (p.others.length >= MAX_OTHER_BRANDS ? p : { ...p, others: [...p.others, { name: '', colors: [], systems: [], doorTypes: [] }] }));
+  const addOther = () => setAlu(p => (p.others.length >= MAX_OTHER_BRANDS ? p : { ...p, others: [...p.others, { name: '', colors: [], systems: [], doorTypes: [], kgPerM2: null, pricePerKg: null }] }));
   const toggleOthers = () => {
     const next = !aluOthers;
     setAluOthers(next);
@@ -240,6 +240,9 @@ export default function SettingsScreen() {
               <TagListInput label="Màu sắc" placeholder="Ví dụ: Trắng sứ" values={brand.colors} onChange={(v) => setOther(index, { colors: v })} />
               <TagListInput label="Hệ nhôm" placeholder="Ví dụ: Hệ 55" values={brand.systems} onChange={(v) => setOther(index, { systems: v })} />
               <TagListInput label="Loại cửa" placeholder="Ví dụ: Cửa lùa 2 cánh" values={brand.doorTypes} onChange={(v) => setOther(index, { doorTypes: v })} />
+              <Text style={wsStyles.hint}>Dùng để ước tính giá vốn khi lập báo giá với hãng này (không bắt buộc).</Text>
+              <Field label="Kg nhôm trên mỗi m² cửa"><Input value={brand.kgPerM2 === null ? '' : String(brand.kgPerM2)} onChangeText={(t) => setOther(index, { kgPerM2: t.replace(/[^\d.,]/g, '') as unknown as number })} placeholder="Ví dụ: 8" keyboardType="numeric" /></Field>
+              <Field label="Đơn giá nhôm (đ/kg)"><MoneyInput value={brand.pricePerKg} onChangeText={(t) => setOther(index, { pricePerKg: (t ? Number(t) : null) })} placeholder="Ví dụ: 95.000" /></Field>
               <Pressable accessibilityRole="button" onPress={() => setAlu(p => ({ ...p, others: p.others.filter((_, i) => i !== index) }))} style={styles.removeLogo}><Text style={styles.removeLogoText}>Xoá hãng này</Text></Pressable>
             </Card>
           )) : null}

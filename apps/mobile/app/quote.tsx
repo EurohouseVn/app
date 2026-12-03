@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { QuotationInput, QuotationRecord, QuotationResult, QuotationItemInput } from '@eurohouse/types';
 import { Icon } from '../src/components/Icon';
 import {
-  Button, Card, Chip, EmptyState, Field, FieldLabel, IconButton, Input, ListRow, Loading, MoneyInput, OptionSheet,
+  Banner, Button, Card, Chip, EmptyState, Field, FieldLabel, IconButton, Input, ListRow, Loading, MoneyInput, OptionSheet,
   SectionHead, SelectBox, Sheet, SubHeader, ValueLine, ws, wsStyles,
 } from '../src/components/ws';
 import { api, API_URL, authHeaders } from '../src/lib/api';
@@ -15,7 +15,7 @@ import { useAuth } from '../src/lib/auth';
 import { canCallFormulaApi, guardFormulaCall } from '../src/lib/formulaAccess';
 import { getInstallationIdentity } from '../src/lib/installationIdentity';
 import { calculateGuestQuote, saveGuestQuote } from '../src/lib/localGuestQuotes';
-import { listBrandChoices, normalizeAluminumProfile, type AluminumBrandProfile } from '@eurohouse/types';
+import { DEFAULT_MARGINS, listBrandChoices, normalizeAluminumProfile, suggestPrices, type AluminumBrandProfile, type CostSummary } from '@eurohouse/types';
 import { brandFieldOptions, itemsForBrandChange } from '../src/lib/quoteBrand';
 
 function num(v: string | number): number { return Number(String(v).replace(/[^\d.-]/g, '')) || 0; }
@@ -98,6 +98,11 @@ function AuthenticatedQuoteScreen() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [aluminumBrand, setAluminumBrand] = useState('Eurohouse');
+  // Giá vốn dự tính: chỉ để người lập báo giá xem, không đi vào báo giá/PDF gửi chủ nhà.
+  type CostRow = { key: string; label: string; kg: number; pricePerKg: number | null; amount: number | null };
+  const [cost, setCost] = useState<{ aluminum: CostRow[]; summary: CostSummary; notes: string[]; disclaimer: string } | null>(null);
+  const [costBusy, setCostBusy] = useState(false);
+  const [marginText, setMarginText] = useState(DEFAULT_MARGINS.map(String));
   const [brandProfile, setBrandProfile] = useState<AluminumBrandProfile>(normalizeAluminumProfile(null));
   const [items, setItems] = useState<MobileQuotationItemInput[]>([
     { name: 'D1-Cửa chính', color: 'Màu Café Metalic', system: 'Hệ Thuỷ lực', doorType: 'Cửa TL 1 cánh 140', widthMm: 1200, heightMm: 2200, wallHugging: 'Non', quantity: 1, pricePerM2: 2800000, includesAccessories: true, accessoriesPrice: 0, phaoDinhName: '', phaoDinhLength: '', phaoDinhPrice: '' }
@@ -410,6 +415,19 @@ function AuthenticatedQuoteScreen() {
       Alert.alert('Lỗi', e instanceof Error ? e.message : 'Không tính được báo giá.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function loadCost() {
+    if (items.length === 0) return Alert.alert('Lỗi', 'Vui lòng thêm ít nhất 1 hạng mục cửa');
+    setCostBusy(true);
+    try {
+      setCost(await api.post('/quotations/cost-estimate', buildPayload()));
+    } catch (e) {
+      setCost(null);
+      Alert.alert('Chưa tính được giá vốn', e instanceof Error ? e.message : 'Vui lòng thử lại.');
+    } finally {
+      setCostBusy(false);
     }
   }
 
@@ -810,6 +828,51 @@ function AuthenticatedQuoteScreen() {
         </Card>
 
         <Button label="Tính báo giá" icon="zap" loading={busy && !result} onPress={calc} disabled={busy} style={styles.calcButton} />
+
+        <SectionHead title="Giá vốn dự tính" sub="Để bạn tham khảo, không in lên báo giá" />
+        <Card>
+          <Text style={wsStyles.hint}>Tính kg nhôm từ công thức cắt, nhân đơn giá nhôm theo màu, cộng phụ kiện và chi phí đã nhập ở trên rồi gợi ý giá chào.</Text>
+          <Button label="Tính giá vốn" icon="zap" variant="soft" loading={costBusy} onPress={loadCost} disabled={busy || costBusy} style={{ marginTop: 10 }} />
+          {cost ? (
+            <View style={{ marginTop: 12 }}>
+              {!cost.summary.complete ? (
+                <Banner tone="warning" title="Chưa đủ dữ liệu để tính giá vốn" text={cost.summary.missing.join('\n')} />
+              ) : null}
+              {cost.aluminum.map((row, index) => (
+                <ValueLine
+                  key={row.key}
+                  first={index === 0}
+                  label={row.label}
+                  detail={`${row.kg} kg${row.pricePerKg ? ` × ${vnd(row.pricePerKg)}/kg` : ' · chưa có đơn giá'}`}
+                  value={row.amount === null ? '—' : vnd(row.amount)}
+                />
+              ))}
+              <ValueLine label={`Tổng nhôm (${cost.summary.aluminumKg} kg)`} value={cost.summary.complete ? vnd(cost.summary.aluminumAmount) : '—'} />
+              <ValueLine label="Phụ kiện & sản phẩm gia tăng" value={vnd(cost.summary.accessoriesCost)} />
+              {cost.summary.otherCost ? <ValueLine label="Nhân công, lắp đặt, khấu hao" value={vnd(cost.summary.otherCost)} /> : null}
+              <ValueLine strong tone="orange" label="Giá vốn dự tính" value={cost.summary.totalCost === null ? 'Chưa đủ dữ liệu' : vnd(cost.summary.totalCost)} />
+              {cost.summary.totalCost !== null ? (
+                <View style={{ marginTop: 10 }}>
+                  <Text style={styles.subTitle}>Gợi ý giá chào (lãi % trên giá vốn)</Text>
+                  <View style={wsStyles.row}>
+                    {marginText.map((text, index) => (
+                      <View key={index} style={wsStyles.half}>
+                        <FieldLabel>Lãi %</FieldLabel>
+                        <Input value={text} keyboardType="numeric" onChangeText={(v) => setMarginText((prev) => prev.map((old, i) => (i === index ? v.replace(/[^\d.,]/g, '') : old)))} />
+                      </View>
+                    ))}
+                  </View>
+                  {suggestPrices(cost.summary.totalCost, marginText.map((t) => Number(t.replace(',', '.')))).map((suggestion) => (
+                    <ValueLine key={suggestion.marginPct} label={`Lãi ${suggestion.marginPct}%`} detail={`Lãi gộp ${vnd(suggestion.profit)}`} value={vnd(suggestion.price)} strong />
+                  ))}
+                  {result ? <ValueLine label="Giá đang báo hiện tại" value={vnd(result.totalAmount)} /> : null}
+                </View>
+              ) : null}
+              {cost.notes.map((note) => <Text key={note} style={wsStyles.hint}>{note}</Text>)}
+              <Text style={wsStyles.hint}>{cost.disclaimer}</Text>
+            </View>
+          ) : null}
+        </Card>
 
         {result ? (
           <>

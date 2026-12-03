@@ -4,6 +4,7 @@ export * from './formulaSystemVisibility.js';
 export * from './accessScopes.js';
 export * from './eurohouseAccess.js';
 export * from './aluminumBrands.js';
+export * from './costEstimate.js';
 export * from './formulaAccess.js';
 import { INTERNAL_MODULES } from './accessScopes.js';
 import type { FormulaCapability } from './formulaAccess.js';

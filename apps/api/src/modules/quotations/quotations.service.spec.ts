@@ -174,7 +174,7 @@ test('profile exposes a normalized aluminum brand profile and saves edits scoped
   const saved = await service.updateNppProfile('u', {
     aluminumProfile: { eurohouse: false, others: [{ name: ' Xingfa ', colors: ['Trắng', 'trắng'], systems: ['Hệ 55'], doorTypes: ['Cửa lùa'] }] },
   });
-  assert.deepEqual(updates[0].aluminumProfile, { eurohouse: false, others: [{ name: 'Xingfa', colors: ['Trắng'], systems: ['Hệ 55'], doorTypes: ['Cửa lùa'] }] });
+  assert.deepEqual(updates[0].aluminumProfile, { eurohouse: false, others: [{ name: 'Xingfa', colors: ['Trắng'], systems: ['Hệ 55'], doorTypes: ['Cửa lùa'], kgPerM2: null, pricePerKg: null }] });
   assert.equal((saved?.aluminumProfile as { eurohouse: boolean }).eurohouse, false);
 });
 

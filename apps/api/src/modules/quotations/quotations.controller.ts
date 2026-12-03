@@ -15,6 +15,8 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { QuotationContractPdfService, type ContractTermsInput } from './quotation-contract-pdf.service';
 import { RequireFormulaAccess } from '../formula-access/formula-access.decorator';
 import { RequiresEurohouseFeature } from '../eurohouse-access/eurohouse-feature.decorator';
+import { EurohouseAccessService } from '../eurohouse-access/eurohouse-access.service';
+import { QuotationCostService } from './quotation-cost.service';
 
 @Controller()
 export class QuotationsController {
@@ -52,7 +54,20 @@ export class QuotationsController {
     private readonly formulaService: FormulaEvaluatorService,
     private readonly cuttingOptimizer: CuttingOptimizerService,
     private readonly storage: StorageService,
+    private readonly costService: QuotationCostService,
+    private readonly eurohouseAccess: EurohouseAccessService,
   ) {}
+
+  /** Giá vốn dự tính + gợi ý giá chào. Chỉ để người lập báo giá xem, không đi vào PDF gửi chủ nhà. */
+  @Post('quotations/cost-estimate')
+  @UseGuards(JwtAuthGuard, RolesGuard, ThrottlerGuard)
+  @Roles('ADMIN', 'STAFF', 'NPP', 'FACTORY', 'DAILY')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async costEstimate(@Body() body: QuotationInput & { margins?: number[] }, @CurrentUser() user: JwtUser) {
+    const formulaAllowed = user.role === 'ADMIN' || user.role === 'STAFF' || user.role === 'NPP'
+      || (await this.eurohouseAccess.getCapability(user.organizationId, 'FORMULA_CUTTING')).status === 'ACTIVE';
+    return this.costService.estimate(body, user, formulaAllowed);
+  }
 
   @Post('quotations/calc')
   @UseGuards(ThrottlerGuard)

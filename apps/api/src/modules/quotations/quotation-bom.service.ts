@@ -35,10 +35,7 @@ export class QuotationBomService {
     private readonly formulaService: FormulaEvaluatorService,
   ) {}
 
-  async buildOrderItems(
-    quotationItems: QuotationBomItem[],
-    options: { defaultColor: string; customItemQuantities?: Record<string, number> },
-  ) {
+  private async collectDemand(quotationItems: QuotationBomItem[], options: { defaultColor: string }) {
     const templateIds = Array.from(new Set(quotationItems.map((item) => item.templateId).filter((id): id is string => Boolean(id))));
     const [systems, profiles, managedFormulas] = await Promise.all([
       this.prisma.aluSystem.findMany({ select: { id: true, code: true, name: true } }),
@@ -58,7 +55,7 @@ export class QuotationBomService {
     ]);
     const managedFormulaIds = new Set(managedFormulas.map((formula) => formula.id));
     const errors = new Set<string>();
-    const demand = new Map<string, { profile: (typeof profiles)[number]; colorCode: string; lengths: number[] }>();
+    const demand = new Map<string, { profile: (typeof profiles)[number]; systemName: string; colorCode: string; lengths: number[] }>();
 
     for (const item of quotationItems) {
       if (!item.templateId) {
@@ -109,12 +106,45 @@ export class QuotationBomService {
         const profile = matches[0];
         const colorCode = item.color || options.defaultColor;
         const key = `${profile.id}:${colorCode}`;
-        const bucket = demand.get(key) ?? { profile, colorCode, lengths: [] };
+        const bucket = demand.get(key) ?? { profile, systemName: system.name, colorCode, lengths: [] };
         for (let index = 0; index < quantity; index += 1) bucket.lengths.push(lengthMm);
         demand.set(key, bucket);
       }
     }
 
+    return { demand, errors };
+  }
+
+  /**
+   * Ước tính kg nhôm của báo giá bằng đúng engine công thức và danh mục thanh nhôm dùng để đặt hàng.
+   * usedKg: nhôm thực dùng theo các đoạn cắt; orderKg: nhôm của số cây phải mua (đã gồm đoạn dư).
+   * Lỗi không ném ra mà trả về trong issues để người dùng biết còn thiếu gì.
+   */
+  async estimateAluminum(quotationItems: QuotationBomItem[], options: { defaultColor: string }) {
+    const { demand, errors } = await this.collectDemand(quotationItems, options);
+    const grouped = new Map<string, { systemName: string; colorCode: string; usedKg: number; orderKg: number; bars: number }>();
+    for (const { profile, systemName, colorCode, lengths } of demand.values()) {
+      const bars = calculateBarsNeeded(lengths, profile.barLengthMm);
+      const usedKg = (lengths.reduce((sum, length) => sum + length, 0) / 1000) * profile.kgPerMeter;
+      const orderKg = (bars * profile.barLengthMm / 1000) * profile.kgPerMeter;
+      const key = `${systemName}|${colorCode}`;
+      const row = grouped.get(key) ?? { systemName, colorCode, usedKg: 0, orderKg: 0, bars: 0 };
+      row.usedKg += usedKg;
+      row.orderKg += orderKg;
+      row.bars += bars;
+      grouped.set(key, row);
+    }
+    return {
+      rows: Array.from(grouped.values()).map((row) => ({ ...row, usedKg: Number(row.usedKg.toFixed(2)), orderKg: Number(row.orderKg.toFixed(2)) })),
+      issues: Array.from(errors),
+    };
+  }
+
+  async buildOrderItems(
+    quotationItems: QuotationBomItem[],
+    options: { defaultColor: string; customItemQuantities?: Record<string, number> },
+  ) {
+    const { demand, errors } = await this.collectDemand(quotationItems, options);
     if (errors.size > 0) {
       throw new BadRequestException(`Chưa thể tạo đơn chính xác: ${Array.from(errors).join(' ')}`);
     }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EUROHOUSE_BRAND,
+  brandCostInputs,
   listBrandChoices,
   normalizeAluminumProfile,
   normalizeQuotationBrand,
@@ -24,7 +25,7 @@ test('other brands are trimmed, deduplicated and capped', () => {
     ],
   });
   assert.equal(profile.others.length, 1);
-  assert.deepEqual(profile.others[0], { name: 'Xingfa', colors: ['Trắng', 'Đen'], systems: ['Hệ 55'], doorTypes: ['Cửa 2 cánh'] });
+  assert.deepEqual(profile.others[0], { name: 'Xingfa', colors: ['Trắng', 'Đen'], systems: ['Hệ 55'], doorTypes: ['Cửa 2 cánh'], kgPerM2: null, pricePerKg: null });
 });
 
 test('profile must keep at least one brand', () => {
@@ -59,4 +60,11 @@ test('normalizeQuotationBrand defaults to Eurohouse and trims', () => {
   assert.equal(normalizeQuotationBrand('  '), 'Eurohouse');
   assert.equal(normalizeQuotationBrand(' Xingfa '), 'Xingfa');
   assert.equal(normalizeQuotationBrand('eurohouse'), 'Eurohouse');
+});
+
+test('cost inputs (kg per m², price per kg) are cleaned and read back per brand', () => {
+  const profile = normalizeAluminumProfile({ others: [{ name: 'Xingfa', kgPerM2: '8,5', pricePerKg: 95000.4 }, { name: 'Bad', kgPerM2: -2, pricePerKg: 'abc' }] });
+  assert.deepEqual(brandCostInputs(profile, 'xingfa'), { kgPerM2: 8.5, pricePerKg: 95000 });
+  assert.deepEqual(brandCostInputs(profile, 'Bad'), { kgPerM2: null, pricePerKg: null });
+  assert.deepEqual(brandCostInputs(profile, 'Eurohouse'), { kgPerM2: null, pricePerKg: null });
 });
