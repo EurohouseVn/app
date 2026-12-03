@@ -15,6 +15,9 @@ const PAYMENT_REQUEST_PENDING = 'DEBT_PAYMENT_REQUEST_PENDING';
 const PAYMENT_REQUEST_CONFIRMED = 'DEBT_PAYMENT_REQUEST_CONFIRMED';
 const PAYMENT_REQUEST_REJECTED = 'DEBT_PAYMENT_REQUEST_REJECTED';
 
+// Sổ thu chi của công ty không gồm khoản thu trên công nợ nội bộ NPP–xưởng hay phiếu do tài khoản NPP nhập.
+const NPP_PRIVATE_CASH = [{ debt: { is: { factoryOrgId: { not: null } } } }, { createdBy: { is: { role: 'NPP' } } }];
+
 @Injectable()
 export class FinanceService {
   constructor(private readonly prisma: PrismaService) {}
@@ -133,6 +136,7 @@ export class FinanceService {
         type: filter?.type,
         debtId: filter?.debtId,
         transDate: filter?.from || filter?.to ? { gte: filter?.from ? new Date(filter.from) : undefined, lte: filter?.to ? new Date(filter.to) : undefined } : undefined,
+        NOT: NPP_PRIVATE_CASH,
       },
       orderBy: { transDate: 'desc' },
     });
@@ -278,11 +282,11 @@ export class FinanceService {
 
     const [orders, payments, materials] = await Promise.all([
       this.prisma.order.findMany({
-        where: { createdAt: { gte: rangeStart }, status: { not: 'CANCELLED' } },
+        where: { createdAt: { gte: rangeStart }, status: { not: 'CANCELLED' }, OR: [{ nppOrgId: null }, { sourceType: { in: ['ADMIN_TO_NPP', 'NPP_TO_ADMIN'] } }] },
         select: { totalAmount: true, createdAt: true },
       }),
       this.prisma.cashTransaction.findMany({
-        where: { type: 'PAYMENT', transDate: { gte: rangeStart } },
+        where: { type: 'PAYMENT', transDate: { gte: rangeStart }, NOT: NPP_PRIVATE_CASH },
         select: { amount: true, category: true, transDate: true },
       }),
       this.prisma.material.findMany({ select: { group: true, category: true } }),

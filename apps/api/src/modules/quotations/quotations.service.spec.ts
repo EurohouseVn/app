@@ -197,3 +197,31 @@ test('quotation stores and returns its aluminum brand', async () => {
   await service.createQuotation(input, 'u');
   assert.equal(created.aluminumBrand, 'Eurohouse');
 });
+
+test('Admin and Staff quotation list excludes quotations written by NPP logins', async () => {
+  for (const role of ['ADMIN', 'STAFF'] as const) {
+    const { service, calls } = serviceWithQuotationCapture();
+    await service.listQuotations({}, user({ role, organizationId: undefined }));
+    assert.deepEqual(calls[0].NOT, { createdBy: { is: { role: 'NPP' } } });
+  }
+});
+
+test('Admin cannot open a quotation written by an NPP login', async () => {
+  const prisma = {
+    quotation: { findFirst: async () => ({ id: 'q1', code: 'BG-1', createdById: 'u-npp', items: [] }) },
+    user: { findUnique: async () => ({ role: 'NPP' }) },
+  };
+  const service = new QuotationsService(prisma as never, {} as never, {} as never);
+  await assert.rejects(service.getQuotation('q1', user({ role: 'ADMIN', organizationId: undefined })), /quyen|Khong/i);
+});
+
+test('Admin can still open a quotation written by a workshop login', async () => {
+  const row = { id: 'q1', code: 'BG-1', createdById: 'u-fac', items: [], customerName: 'A', createdAt: new Date(), updatedAt: new Date() };
+  const prisma = {
+    quotation: { findFirst: async () => row },
+    user: { findUnique: async () => ({ role: 'FACTORY' }) },
+  };
+  const service = new QuotationsService(prisma as never, {} as never, {} as never);
+  const q = await service.getQuotation('q1', user({ role: 'ADMIN', organizationId: undefined }));
+  assert.equal(q.code, 'BG-1');
+});

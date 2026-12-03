@@ -40,8 +40,15 @@ export class ProjectsService {
     return !user || user.isCeo === true || user.role === 'ADMIN' || user.role === 'STAFF';
   }
 
-  private assertCanAccessProject(project: { ownerId: string | null }, user?: JwtUser) {
-    if (this.hasGlobalProjectAccess(user)) return;
+  // Công trình của NPP chứa giá trị hợp đồng, chi phí, lợi nhuận: công ty không xem.
+  private async assertCanAccessProject(project: { ownerId: string | null }, user?: JwtUser) {
+    if (this.hasGlobalProjectAccess(user)) {
+      if (user && project.ownerId) {
+        const owner = await this.prisma.user.findUnique({ where: { id: project.ownerId }, select: { role: true } });
+        if (owner?.role === 'NPP') throw new ForbiddenException('Khong co quyen truy cap cong trinh nay.');
+      }
+      return;
+    }
     if (project.ownerId === user?.sub) return;
     throw new ForbiddenException('Khong co quyen truy cap cong trinh nay.');
   }
@@ -49,7 +56,7 @@ export class ProjectsService {
   async listProjects(user?: JwtUser, mine = false): Promise<ProjectSummary[]> {
     const ownerId = !this.hasGlobalProjectAccess(user) || mine ? user?.sub : undefined;
     const projects = await this.prisma.project.findMany({
-      where: { archivedAt: null, ...(ownerId ? { ownerId } : {}) },
+      where: { archivedAt: null, ...(ownerId ? { ownerId } : {}), ...(user && this.hasGlobalProjectAccess(user) ? { NOT: { owner: { is: { role: 'NPP' } } } } : {}) },
       orderBy: { createdAt: 'desc' },
     });
     return projects.map((p) => this.toProjectSummary(p));
@@ -75,7 +82,7 @@ export class ProjectsService {
   async getProject(id: string, user?: JwtUser): Promise<ProjectDetail> {
     const p = await this.prisma.project.findFirst({ where: { id, archivedAt: null } });
     if (!p) throw new NotFoundException('Khong tim thay cong trinh.');
-    this.assertCanAccessProject(p, user);
+    await this.assertCanAccessProject(p, user);
     const summary = this.toProjectSummary(p);
     return {
       ...summary,
@@ -164,7 +171,7 @@ export class ProjectsService {
   async deleteProject(id: string, user?: JwtUser): Promise<boolean> {
     const existing = await this.prisma.project.findFirst({ where: { id, archivedAt: null } });
     if (!existing) throw new NotFoundException('Khong tim thay cong trinh.');
-    this.assertCanAccessProject(existing, user);
+    await this.assertCanAccessProject(existing, user);
     await this.prisma.project.update({ where: { id }, data: { archivedAt: new Date() } });
     return true;
   }

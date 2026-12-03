@@ -298,3 +298,48 @@ test('NPP delivery pricing rejects a missing selling price', () => {
     BadRequestException,
   );
 });
+
+const nppResaleRow = (over: Record<string, unknown> = {}) => ({
+  id: 'o1', code: 'ORD-1', sourceType: 'FACTORY', status: 'DELIVERED', nppOrgId: 'org-npp', createdById: 'u-fac',
+  customerName: 'Nguyễn Văn A', customerPhone: '0901234567', deliveryAddress: '12 Lê Lợi', note: 'ghi chú',
+  totalKg: 120, totalAmount: 14_520_000, finalUnitPricePerKg: 120_000,
+  items: [{ productCode: 'E70D110', quantity: 10, totalKg: 60, unitPrice: 100_000, totalPrice: 6_000_000 }],
+  colorWeighings: [{ colorCode: 'X', basis: 'BARE', actualKg: 60, unitPricePerKg: 120_000, amount: 7_200_000 }],
+  histories: [], ...over,
+});
+
+function serviceReturning(rows: any[]) {
+  const prisma = { order: { findMany: async () => rows, findFirst: async () => rows[0] } };
+  return new OrdersService(prisma as never, {} as never, {} as never);
+}
+
+test('Admin and Staff see output but not price, customer or notes of NPP resale orders', async () => {
+  for (const role of ['ADMIN', 'STAFF'] as const) {
+    const service = serviceReturning([nppResaleRow()]);
+    const [listed] = await service.listOrders({}, user({ role, organizationId: undefined }));
+    assert.equal(listed.totalKg, 120);
+    assert.equal(listed.items[0].quantity, 10);
+    assert.equal(listed.totalAmount, 0);
+    assert.equal(listed.customerName, '');
+    assert.equal(listed.items[0].unitPrice, 0);
+    const detail: any = await service.getOrder('o1', user({ role, organizationId: undefined }));
+    assert.equal(detail.colorWeighings[0].actualKg, 60);
+    assert.equal(detail.colorWeighings[0].unitPricePerKg, 0);
+    assert.equal(detail.customerPhone, '');
+  }
+});
+
+test('Admin still sees full detail of orders the company sells to an NPP', async () => {
+  const row = nppResaleRow({ sourceType: 'ADMIN_TO_NPP', totalAmount: 5_000_000, customerName: 'NPP An Phát' });
+  const service = serviceReturning([row]);
+  const [listed] = await service.listOrders({}, user({ role: 'ADMIN', organizationId: undefined }));
+  assert.equal(listed.totalAmount, 5_000_000);
+  assert.equal(listed.customerName, 'NPP An Phát');
+});
+
+test('The NPP itself keeps full detail of its resale orders', async () => {
+  const service = serviceReturning([nppResaleRow()]);
+  const detail: any = await service.getOrder('o1', user({ role: 'NPP', organizationId: 'org-npp' }));
+  assert.equal(detail.totalAmount, 14_520_000);
+  assert.equal(detail.customerName, 'Nguyễn Văn A');
+});

@@ -141,8 +141,19 @@ export class QuotationsService {
     return !user || user.isCeo === true || user.role === 'ADMIN' || user.role === 'STAFF';
   }
 
-  private assertCanAccessQuotation(quotation: { createdById: string | null }, user?: JwtUser) {
-    if (this.hasGlobalQuotationAccess(user)) return;
+  private isCompanyStaff(user?: JwtUser): boolean {
+    return user?.role === 'ADMIN' || user?.role === 'STAFF' || user?.isCeo === true;
+  }
+
+  // Báo giá do NPP lập cho khách là số liệu kinh doanh của NPP: công ty không xem.
+  private async assertCanAccessQuotation(quotation: { createdById: string | null }, user?: JwtUser) {
+    if (this.hasGlobalQuotationAccess(user)) {
+      if (this.isCompanyStaff(user) && quotation.createdById) {
+        const creator = await this.prisma.user.findUnique({ where: { id: quotation.createdById }, select: { role: true } });
+        if (creator?.role === 'NPP') throw new ForbiddenException('Khong co quyen truy cap bao gia nay.');
+      }
+      return;
+    }
     if (quotation.createdById === user?.sub) return;
     throw new ForbiddenException('Khong co quyen truy cap bao gia nay.');
   }
@@ -294,7 +305,7 @@ export class QuotationsService {
     const existing = await this.prisma.quotation.findFirst({ where: { OR: [{ id }, { code: id }] } });
     if (!existing) throw new NotFoundException('Không tìm thấy báo giá.');
 
-    this.assertCanAccessQuotation(existing, user);
+    await this.assertCanAccessQuotation(existing, user);
 
     const result = this.calcQuotation(input);
     const formulaSnapshots = await this.captureFormulaSnapshots(input.items);
@@ -336,7 +347,7 @@ export class QuotationsService {
     });
     if (!q) throw new NotFoundException('Không tìm thấy báo giá.');
 
-    this.assertCanAccessQuotation(q, user);
+    await this.assertCanAccessQuotation(q, user);
 
     // Delete quotation items first
     await this.prisma.quotationItem.deleteMany({
@@ -382,14 +393,15 @@ export class QuotationsService {
       include: { items: true },
     });
     if (!quotation) throw new NotFoundException('Không tìm thấy báo giá.');
-    this.assertCanAccessQuotation(quotation, user);
+    await this.assertCanAccessQuotation(quotation, user);
     return this.toQuotationRecord(quotation);
   }
 
   listQuotations(filter: { createdById?: string; page: number; pageSize?: number; }, user?: JwtUser): Promise<{ items: QuotationRecord[]; total: number; page: number; pageSize: number }>;
   listQuotations(filter?: { createdById?: string; page?: undefined; pageSize?: number; }, user?: JwtUser): Promise<QuotationRecord[]>;
   async listQuotations(filter?: { createdById?: string; page?: number; pageSize?: number }, user?: JwtUser) {
-    const where = { createdById: this.scopedQuotationCreator(filter?.createdById, user) };
+    const where: Record<string, unknown> = { createdById: this.scopedQuotationCreator(filter?.createdById, user) };
+    if (this.isCompanyStaff(user)) where.NOT = { createdBy: { is: { role: 'NPP' } } };
     if (filter?.page !== undefined) {
       const pageSize = filter.pageSize ?? 10;
       const page = filter.page;
@@ -410,7 +422,7 @@ export class QuotationsService {
     });
     if (!quotation) throw new NotFoundException('Không tìm thấy báo giá.');
 
-    this.assertCanAccessQuotation(quotation, user);
+    await this.assertCanAccessQuotation(quotation, user);
 
     const now = new Date();
     const code = await nextProjectCode(this.prisma as unknown as ProjectCodeDatabase, user.organizationId, now);
@@ -454,7 +466,7 @@ export class QuotationsService {
         include: { items: true }
       });
       if (quotation) {
-        this.assertCanAccessQuotation(quotation, user);
+        await this.assertCanAccessQuotation(quotation, user);
         quotationItems = quotation.items;
         if (quotationItems.length > 0 && quotationItems[0].color) {
           colorCode = quotationItems[0].color;

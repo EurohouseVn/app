@@ -19,6 +19,7 @@ import type { JwtUser } from '../../auth/current-user.decorator';
 import { QuotationBomService } from '../quotations/quotation-bom.service';
 import { InventoryCommandService, type InventoryCommandContext } from '../inventory/inventory-command.service';
 import { businessDateUtcRange, formatNppInvoiceNumber, formatNppPoNumber, nextOrderSequence } from './order-identifiers';
+import { isNppResaleOrder, redactNppResaleForCompany } from './order-visibility';
 import { calculateNppColorPricing } from './npp-color-pricing';
 import { EurohouseAccessService } from '../eurohouse-access/eurohouse-access.service';
 
@@ -179,6 +180,9 @@ export class OrdersService {
   }
 
   private maskNppStockForWorker(order: any, user?: JwtUser) {
+    if (user && (user.role === 'ADMIN' || user.role === 'STAFF') && order && isNppResaleOrder(order)) {
+      return redactNppResaleForCompany(order);
+    }
     if (user?.role !== 'FACTORY' && user?.role !== 'DAILY') return order;
     if (!Array.isArray(order?.items)) return order;
     return {

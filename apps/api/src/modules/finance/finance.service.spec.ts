@@ -68,3 +68,24 @@ test('NPP khác không ghi nhận được công nợ này', async () => {
   const { service } = fake(base);
   await assert.rejects(() => service.payNppDebt('d1', { amount: 1000 }, 'npp-khac', 'u1'), NotFoundException);
 });
+
+const NPP_PRIVATE = [{ debt: { is: { factoryOrgId: { not: null } } } }, { createdBy: { is: { role: 'NPP' } } }];
+
+test('company cash ledger excludes receipts on NPP-internal debts and NPP-entered rows', async () => {
+  let where: any;
+  const prisma = { cashTransaction: { findMany: async (a: any) => { where = a.where; return []; } } };
+  await new FinanceService(prisma as never).listCashTransactions({});
+  assert.deepEqual(where.NOT, NPP_PRIVATE);
+});
+
+test('company monthly P&L excludes NPP resale orders and NPP-private cash rows', async () => {
+  const wheres: Record<string, any> = {};
+  const prisma = {
+    order: { findMany: async (a: any) => { wheres.order = a.where; return []; } },
+    cashTransaction: { findMany: async (a: any) => { wheres.cash = a.where; return []; } },
+    material: { findMany: async () => [] },
+  };
+  await new FinanceService(prisma as never).monthlyPnL(3);
+  assert.deepEqual(wheres.order.OR, [{ nppOrgId: null }, { sourceType: { in: ['ADMIN_TO_NPP', 'NPP_TO_ADMIN'] } }]);
+  assert.deepEqual(wheres.cash.NOT, NPP_PRIVATE);
+});
