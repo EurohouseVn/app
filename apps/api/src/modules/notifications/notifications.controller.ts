@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { CurrentUser, type JwtUser } from '../../auth/current-user.decorator';
@@ -11,6 +11,24 @@ export class NotificationsController {
   @UseGuards(JwtAuthGuard)
   listMyNotifications(@CurrentUser() user: JwtUser) {
     return this.service.listUserNotifications(user.sub);
+  }
+
+  @Get('preferences')
+  @UseGuards(JwtAuthGuard)
+  preferences(@CurrentUser() user: JwtUser) {
+    return this.service.getPreferences(user.sub);
+  }
+
+  @Put('preferences')
+  @UseGuards(JwtAuthGuard)
+  updatePreferences(@CurrentUser() user: JwtUser, @Body() body: unknown) {
+    return this.service.updatePreferences(user.sub, body);
+  }
+
+  @Get('daily-digest')
+  @UseGuards(JwtAuthGuard)
+  dailyDigest(@CurrentUser() user: JwtUser) {
+    return this.service.dailyDigest(user);
   }
 
   @Patch(':id/read')

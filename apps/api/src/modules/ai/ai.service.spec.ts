@@ -6,7 +6,9 @@ import { RequestGate } from './ai-policy';
 
 type Row = Record<string, any>;
 
-function fixture(options: { replies?: Array<AiProviderResult | AiProviderError>; gateLimit?: number; facts?: string[] } = {}) {
+function fixture(options: { replies?: Array<AiProviderResult | AiProviderError>; gateLimit?: number; facts?: string[]; projects?: Row[] } = {}) {
+  const projects: Row[] = options.projects ?? [];
+  const projectQueries: any[] = [];
   const profiles: Row[] = [];
   const conversations: Row[] = [];
   const messages: Row[] = [];
@@ -35,8 +37,20 @@ function fixture(options: { replies?: Array<AiProviderResult | AiProviderError>;
         return row;
       },
     },
+    project: {
+      findMany: async (args: any) => { projectQueries.push(args); return projects; },
+    },
     aiConversation: {
-      findFirst: async ({ where }: any) => conversations.find((row) => match(row, where)) ?? null,
+      findFirst: async ({ where, orderBy }: any) => {
+        const rows = conversations.filter((row) => match(row, where));
+        if (orderBy?.updatedAt === 'desc') rows.sort((a, b) => b.updatedAt - a.updatedAt || conversations.indexOf(b) - conversations.indexOf(a));
+        return rows[0] ?? null;
+      },
+      deleteMany: async ({ where }: any) => {
+        const gone = conversations.filter((row) => match(row, where));
+        gone.forEach((row) => { conversations.splice(conversations.indexOf(row), 1); for (let i = messages.length - 1; i >= 0; i -= 1) if (messages[i].conversationId === row.id) messages.splice(i, 1); });
+        return { count: gone.length };
+      },
       create: async ({ data }: any) => {
         const row = { id: id('c'), museThreadId: null, summary: '', title: '', createdAt: now, updatedAt: now, ...data };
         conversations.push(row);
@@ -52,9 +66,16 @@ function fixture(options: { replies?: Array<AiProviderResult | AiProviderError>;
         return row;
       },
       update: async ({ where, data }: any) => Object.assign(messages.find((row) => row.id === where.id)!, data),
-      findMany: async ({ where, take }: any) => {
-        const rows = messages.filter((row) => match(row, where)).sort((a, b) => a.createdAt - b.createdAt);
-        return take ? rows.slice(-take) : rows;
+      findMany: async ({ where, take, orderBy }: any) => {
+        const rows = messages.filter((row) => match(row, where)).sort((a, b) => (orderBy?.createdAt === 'desc' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt));
+        return take ? rows.slice(0, take) : rows;
+      },
+      count: async ({ where }: any) => messages.filter((row) => match(row, where)).length,
+      deleteMany: async ({ where }: any) => {
+        const ids: string[] = where.id?.in ?? [];
+        const gone = messages.filter((row) => ids.includes(row.id));
+        gone.forEach((row) => messages.splice(messages.indexOf(row), 1));
+        return { count: gone.length };
       },
       findFirst: async ({ where }: any) => [...messages].reverse().find((row) => match(row, where)) ?? null,
     },
@@ -90,7 +111,7 @@ function fixture(options: { replies?: Array<AiProviderResult | AiProviderError>;
   };
   const knowledge: any = options.facts ? { retrieve: async () => options.facts } : undefined;
   const service = new AiService(prisma, provider, storage, new RequestGate(options.gateLimit ?? 100, 60_000), () => now, knowledge);
-  return { service, profiles, conversations, messages, images, stored, calls };
+  return { service, profiles, conversations, messages, images, stored, calls, projectQueries };
 }
 
 const userA = { sub: 'u-a', role: 'FACTORY' as const, organizationId: 'org-a', email: 'a@example.com' } as any;
@@ -181,4 +202,61 @@ test('knowledge lookup failure never blocks the answer', async () => {
   (service as any).knowledge = { retrieve: async () => { throw new Error('boom'); } };
   const result = await service.chat(userA, { message: 'xin chào' });
   assert.equal(result.reply, 'Trả lời mẫu');
+});
+
+test('history reloads the previous session for the same user only', async () => {
+  const { service } = fixture();
+  assert.deepEqual(await service.history(userA), { conversationId: null, messages: [] });
+  const first = await service.chat(userA, { message: 'Hôm qua hỏi về hệ 55' });
+  const history = await service.history(userA);
+  assert.equal(history.conversationId, first.conversationId);
+  assert.deepEqual(history.messages.map((m: any) => m.role), ['USER', 'ASSISTANT']);
+  assert.equal(history.messages[0].content, 'Hôm qua hỏi về hệ 55');
+  assert.deepEqual(await service.history(userB), { conversationId: null, messages: [] });
+});
+
+test('a message without conversationId continues the latest conversation instead of starting over', async () => {
+  const { service, conversations, calls } = fixture();
+  const first = await service.chat(userA, { message: 'câu 1' });
+  const second = await service.chat(userA, { message: 'câu 2 (mở lại app)' });
+  assert.equal(second.conversationId, first.conversationId);
+  assert.equal(conversations.length, 1);
+  assert.equal(calls[1].threadId, 't-1');
+  const fresh = await service.chat(userA, { message: 'chủ đề mới', newConversation: true });
+  assert.notEqual(fresh.conversationId, first.conversationId);
+});
+
+test('clearing history deletes only the caller conversations and messages', async () => {
+  const { service, conversations, messages } = fixture();
+  await service.chat(userA, { message: 'của An' });
+  await service.chat(userB, { message: 'của Bình' });
+  assert.deepEqual(await service.clearHistory(userA), { deleted: 1 });
+  assert.equal(conversations.length, 1);
+  assert.equal(conversations[0].userId, 'u-b');
+  assert.equal(messages.every((m) => m.userId === 'u-b'), true);
+  assert.deepEqual(await service.history(userA), { conversationId: null, messages: [] });
+});
+
+test('long conversations fold the oldest turns into the summary and keep the recent ones', async () => {
+  const { service, conversations, messages, calls } = fixture();
+  const first = await service.chat(userA, { message: 'câu hỏi đầu tiên về cửa lùa' });
+  for (let i = 0; i < 70; i += 1) {
+    await service.chat(userA, { conversationId: first.conversationId, message: `câu ${i}` });
+  }
+  assert.ok(messages.length <= 62, `messages kept: ${messages.length}`);
+  assert.ok(messages.length >= 30);
+  assert.match(conversations[0].summary, /câu hỏi đầu tiên về cửa lùa/);
+  assert.equal(messages.some((m) => m.content === 'câu hỏi đầu tiên về cửa lùa'), false);
+  assert.equal(messages[messages.length - 1].role, 'ASSISTANT');
+  assert.ok(calls.length >= 71);
+});
+
+test('Bé Eu gets the unfinished projects of the caller workshop as context', async () => {
+  const { service, calls, projectQueries } = fixture({ projects: [{ name: 'Nhà anh Nam', status: 'IN_PROGRESS', address: 'Q7' }, { name: 'Quán Mây', status: 'OPEN', address: '' }] });
+  await service.chat(userA, { message: 'hôm nay làm gì?' });
+  assert.match(calls[0].prompt, /BỐI CẢNH XƯỞNG/);
+  assert.match(calls[0].prompt, /Nhà anh Nam/);
+  assert.match(calls[0].prompt, /Quán Mây/);
+  assert.deepEqual(projectQueries[0].where.OR, [{ ownerId: 'u-a' }, { organizationId: 'org-a' }]);
+  assert.deepEqual(projectQueries[0].where.status, { in: ['IN_PROGRESS', 'OPEN'] });
 });

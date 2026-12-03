@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarIcon } from '../src/components/Icon';
 import { KeyboardInset } from '../src/components/KeyboardInset';
 import { AuthProvider, useAuth } from '../src/lib/auth';
+import { cancelDailyNotifications, configureNotificationHandler, syncDailyNotifications } from '../src/lib/dailyNotifications';
 import AuthScreen from './auth';
 import { syncOperationsQueue } from '../src/lib/localProjects';
 import { installWebAlert } from '../src/lib/webAlert';
@@ -39,6 +40,19 @@ function Gate() {
     const timer = setInterval(() => void syncAll(), 30_000);
     const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') void syncAll(); });
     return () => { clearInterval(timer); subscription.remove(); };
+  }, [user]);
+
+  // Thông báo hằng ngày: đặt lại lịch báo trên máy mỗi lần mở app; đăng xuất thì huỷ để không báo nhầm tài khoản.
+  useEffect(() => {
+    configureNotificationHandler();
+    if (!user) {
+      void cancelDailyNotifications().catch(() => undefined);
+      return undefined;
+    }
+    const resync = () => void syncDailyNotifications().catch(() => undefined);
+    resync();
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') resync(); });
+    return () => subscription.remove();
   }, [user]);
 
   if (!ready) {
@@ -88,6 +102,7 @@ function Gate() {
       <Tabs.Screen name="profile" options={{ title: 'Tài khoản', href: sessionTier === 'GUEST' ? null : undefined, tabBarIcon: tabBarIcon('user') }} />
       <Tabs.Screen name="auth" options={{ href: null }} />
       <Tabs.Screen name="edit-profile" options={{ href: null }} />
+      <Tabs.Screen name="notification-settings" options={{ href: null }} />
       <Tabs.Screen name="delete-account" options={{ href: null }} />
       <Tabs.Screen name="estimate" options={{ href: null }} />
       <Tabs.Screen name="warranty" options={{ href: null }} />

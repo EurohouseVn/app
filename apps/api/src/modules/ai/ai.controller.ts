@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser, type JwtUser } from '../../auth/current-user.decorator';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
@@ -28,6 +28,17 @@ export class AiController {
     return this.service.updateProfile(user, body ?? {});
   }
 
+  /** Lịch sử trò chuyện gần nhất của chính người dùng (xuyên phiên đăng nhập). */
+  @Get('history')
+  history(@CurrentUser() user: JwtUser) {
+    return this.service.history(user);
+  }
+
+  @Delete('history')
+  clearHistory(@CurrentUser() user: JwtUser) {
+    return this.service.clearHistory(user);
+  }
+
   @Get('conversations')
   conversations(@CurrentUser() user: JwtUser) {
     return this.service.conversations(user);
@@ -40,7 +51,7 @@ export class AiController {
 
   @Post('chat')
   @Throttle({ default: { limit: 12, ttl: 60_000 } })
-  chat(@CurrentUser() user: JwtUser, @Body() body: { conversationId?: string; message: string }) {
+  chat(@CurrentUser() user: JwtUser, @Body() body: { conversationId?: string; message: string; newConversation?: boolean }) {
     return this.service.chat(user, body ?? ({} as { message: string }));
   }
 

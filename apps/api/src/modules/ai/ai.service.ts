@@ -18,6 +18,7 @@ import {
   ASSISTANT_NAME,
   RequestGate,
   buildMusePrompt,
+  foldIntoSummary,
   sanitizeUserText,
   type PromptTurn,
 } from './ai-policy';
@@ -28,6 +29,11 @@ export const AI_CLOCK = Symbol('AI_CLOCK');
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_INSTRUCTION_CHARS = 4000;
 const HISTORY_TURNS = 40;
+/** Quá ngần này tin DONE thì gộp các tin cũ nhất vào bản tóm tắt, chỉ giữ KEEP_RECENT_MESSAGES tin mới nhất. */
+const MAX_LIVE_MESSAGES = 60;
+const KEEP_RECENT_MESSAGES = 30;
+/** App tải lại tối đa ngần này tin gần nhất khi mở Bé Eu. */
+const HISTORY_PAGE = 100;
 
 @Injectable()
 export class AiService {
@@ -96,7 +102,59 @@ export class AiService {
     });
   }
 
-  async chat(user: JwtUser, input: { conversationId?: string; message: string }) {
+  /** Tải lại cuộc trò chuyện gần nhất của chính người dùng để mở app là thấy tiếp. */
+  async history(user: JwtUser) {
+    const organizationId = this.organizationId(user);
+    const conversation = await this.prisma.aiConversation.findFirst({
+      where: { organizationId, userId: user.sub, kind: 'CHAT' },
+      orderBy: { updatedAt: 'desc' },
+    });
+    if (!conversation) return { conversationId: null as string | null, messages: [] as Array<{ id: string; role: string; content: string; createdAt: Date }> };
+    const rows = await this.prisma.aiMessage.findMany({
+      where: { conversationId: conversation.id, status: 'DONE' },
+      orderBy: { createdAt: 'desc' },
+      take: HISTORY_PAGE,
+      select: { id: true, role: true, content: true, createdAt: true },
+    });
+    return { conversationId: conversation.id as string | null, messages: rows.reverse() };
+  }
+
+  /** Người dùng xoá toàn bộ lịch sử trò chuyện của mình (tin nhắn xoá theo, kể cả bản tóm tắt). */
+  async clearHistory(user: JwtUser) {
+    const organizationId = this.organizationId(user);
+    const result = await this.prisma.aiConversation.deleteMany({ where: { organizationId, userId: user.sub, kind: 'CHAT' } });
+    return { deleted: result.count };
+  }
+
+  /** Công trình còn dở dang của chính xưởng/người dùng: bối cảnh để Bé Eu hiểu xưởng và gợi ý việc. */
+  private async workshopContext(user: JwtUser, organizationId: string): Promise<string[]> {
+    try {
+      const projects = await this.prisma.project.findMany({
+        where: { status: { in: ['IN_PROGRESS', 'OPEN'] }, OR: [{ ownerId: user.sub }, { organizationId }] },
+        orderBy: [{ status: 'desc' }, { updatedAt: 'asc' }],
+        take: 5,
+        select: { name: true, status: true, address: true },
+      });
+      return projects.map((project: { name: string; status: string; address: string }) =>
+        `Công trình còn dở dang: ${sanitizeUserText(project.name, 80)} (${project.status === 'IN_PROGRESS' ? 'đang thi công' : 'mới mở'})${project.address ? `, ${sanitizeUserText(project.address, 80)}` : ''}`);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Gộp tin cũ vào tóm tắt khi cuộc trò chuyện dài, giữ dung lượng cố định. */
+  private async compactConversation(conversationId: string, summary: string) {
+    const total = await this.prisma.aiMessage.count({ where: { conversationId, status: 'DONE' } });
+    if (total <= MAX_LIVE_MESSAGES) return;
+    const all = await this.prisma.aiMessage.findMany({ where: { conversationId, status: 'DONE' }, orderBy: { createdAt: 'asc' } });
+    const old = all.slice(0, Math.max(0, all.length - KEEP_RECENT_MESSAGES));
+    if (!old.length) return;
+    const folded = foldIntoSummary(summary, old.map((row: { role: string; content: string }) => ({ role: row.role === 'USER' ? 'USER' as const : 'ASSISTANT' as const, content: row.content })));
+    await this.prisma.aiConversation.update({ where: { id: conversationId }, data: { summary: folded } });
+    await this.prisma.aiMessage.deleteMany({ where: { id: { in: old.map((row: { id: string }) => row.id) } } });
+  }
+
+  async chat(user: JwtUser, input: { conversationId?: string; message: string; newConversation?: boolean }) {
     const organizationId = this.organizationId(user);
     const profile = await this.profile(organizationId);
     if (!profile.enabled) throw new ForbiddenException('Trợ lý AI của xưởng đã tắt.');
@@ -105,7 +163,9 @@ export class AiService {
 
     let conversation = input.conversationId
       ? await this.prisma.aiConversation.findFirst({ where: { id: input.conversationId, organizationId, userId: user.sub, kind: 'CHAT' } })
-      : null;
+      : input.newConversation
+        ? null
+        : await this.prisma.aiConversation.findFirst({ where: { organizationId, userId: user.sub, kind: 'CHAT' }, orderBy: { updatedAt: 'desc' } });
     if (input.conversationId && !conversation) throw new NotFoundException('Không tìm thấy cuộc trò chuyện.');
     if (!conversation) {
       conversation = await this.prisma.aiConversation.create({
@@ -115,11 +175,11 @@ export class AiService {
 
     if (!this.gate.tryAcquire()) throw new HttpException('AI_BUSY', HttpStatus.TOO_MANY_REQUESTS);
 
-    const previous = await this.prisma.aiMessage.findMany({
+    const previous = (await this.prisma.aiMessage.findMany({
       where: { conversationId: conversation.id, status: 'DONE' },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
       take: HISTORY_TURNS,
-    });
+    })).reverse();
     const history: PromptTurn[] = previous.map((row: { role: string; content: string }) => ({
       role: row.role === 'USER' ? 'USER' : 'ASSISTANT',
       content: row.content,
@@ -137,8 +197,9 @@ export class AiService {
 
     const name = await this.workshopName(organizationId);
     const facts = this.knowledge ? await this.knowledge.retrieve(message).catch(() => []) : [];
+    const workshopContext = await this.workshopContext(user, organizationId);
     const build = (mode: 'replay' | 'continue') =>
-      buildMusePrompt({ workshopName: name, systemInstructions: profile.systemInstructions ?? '', summary: conversation!.summary ?? '', history, message, mode, knowledge: facts });
+      buildMusePrompt({ workshopName: name, systemInstructions: profile.systemInstructions ?? '', summary: conversation!.summary ?? '', history, message, mode, knowledge: facts, workshopContext });
 
     try {
       let result;
@@ -158,6 +219,7 @@ export class AiService {
         data: { conversationId: conversation.id, organizationId, userId: user.sub, role: 'ASSISTANT', content: reply },
       });
       await this.prisma.aiConversation.update({ where: { id: conversation.id }, data: { museThreadId: result.threadId ?? conversation.museThreadId } });
+      await this.compactConversation(conversation.id, conversation.summary ?? '').catch(() => undefined);
       return { conversationId: conversation.id, messageId: assistant.id, reply };
     } catch (error) {
       await this.prisma.aiMessage.update({ where: { id: userMessage.id }, data: { status: 'FAILED' } });

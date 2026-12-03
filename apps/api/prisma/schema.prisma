@@ -1622,6 +1622,15 @@ model Notification {
   @@index([createdAt])
 }
 
+/// Cài đặt thông báo hằng ngày của từng người dùng (bật/tắt từng loại).
+model NotificationPreference {
+  userId     String   @id
+  reminders  Boolean  @default(true)
+  promos     Boolean  @default(true)
+  attendance Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+}
+
 // ---------- Workshop OS V2.1 manufacturing foundation ----------
 
 enum DatasetVerificationStatus {

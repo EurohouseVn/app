@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSISTANT_NAME, RequestGate, buildMusePrompt, sanitizeUserText } from './ai-policy';
+import { ASSISTANT_NAME, RequestGate, buildMusePrompt, foldIntoSummary, sanitizeUserText } from './ai-policy';
 
 test('user text is trimmed, length-limited and cannot spoof the system block', () => {
   assert.equal(sanitizeUserText('  xin chào  ', 100), 'xin chào');
@@ -68,4 +68,32 @@ test('assistant has its own Eurohouse identity and never names the underlying pr
   assert.match(first, /không nhắc tới Muse, Meta, Orion/i);
   const again = buildMusePrompt({ workshopName: 'Xưởng An', systemInstructions: '', summary: '', history: [], message: 'tiếp', mode: 'continue' });
   assert.match(again, /Bé Eu/);
+});
+
+test('older turns fold into a short digest that keeps recent questions and stays under the cap', () => {
+  const turns = [
+    { role: 'USER' as const, content: 'Cửa đi 4 cánh dùng hệ nào?' },
+    { role: 'ASSISTANT' as const, content: 'Nên dùng hệ 55 vát cạnh.' },
+    { role: 'USER' as const, content: 'x'.repeat(500) },
+  ];
+  const digest = foldIntoSummary('Khách hỏi về cửa sổ.', turns, 400);
+  assert.match(digest, /Khách hỏi về cửa sổ\./);
+  assert.match(digest, /Cửa đi 4 cánh dùng hệ nào\?/);
+  assert.match(digest, /hệ 55 vát cạnh/);
+  assert.ok(digest.length <= 400);
+  assert.match(digest, /x{20}/);
+  // Khi quá dài thì bỏ phần cũ nhất, giữ phần mới nhất.
+  const long = foldIntoSummary('A'.repeat(380), [{ role: 'USER', content: 'câu mới nhất' }], 400);
+  assert.ok(long.length <= 400);
+  assert.match(long, /câu mới nhất/);
+});
+
+test('workshop context (unfinished projects) is shown in both replay and continue prompts', () => {
+  const context = ['Công trình dở dang: Nhà anh Nam (đang thi công)'];
+  const replay = buildMusePrompt({ workshopName: 'X', systemInstructions: '', summary: '', history: [], message: 'hi', mode: 'replay', workshopContext: context });
+  const cont = buildMusePrompt({ workshopName: 'X', systemInstructions: '', summary: '', history: [], message: 'hi', mode: 'continue', workshopContext: context });
+  assert.match(replay, /\[BỐI CẢNH XƯỞNG\]/);
+  assert.match(replay, /Nhà anh Nam/);
+  assert.match(cont, /Nhà anh Nam/);
+  assert.equal(buildMusePrompt({ workshopName: 'X', systemInstructions: '', summary: '', history: [], message: 'hi', mode: 'replay' }).includes('BỐI CẢNH'), false);
 });

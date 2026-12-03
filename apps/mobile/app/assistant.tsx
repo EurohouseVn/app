@@ -73,6 +73,21 @@ function ChatTab({ disabled, name }: { disabled: boolean; name: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const scroller = useRef<ScrollView>(null);
+  const [restoring, setRestoring] = useState(true);
+  // Nạp lại cuộc trò chuyện của phiên trước (lưu trên máy chủ theo người dùng) để mở app là thấy tiếp.
+  useEffect(() => {
+    let active = true;
+    api.get<{ conversationId: string | null; messages: Array<{ id: string; role: 'USER' | 'ASSISTANT'; content: string }> }>('/ai/history')
+      .then((history) => {
+        if (!active) return;
+        if (history.conversationId) setConversationId(history.conversationId);
+        setTurns(history.messages.map((m) => ({ id: m.id, role: m.role, content: m.content })));
+        setTimeout(() => scroller.current?.scrollToEnd({ animated: false }), 50);
+      })
+      .catch(() => undefined)
+      .finally(() => { if (active) setRestoring(false); });
+    return () => { active = false; };
+  }, []);
   const composerRef = useRef<View>(null);
   // Ô gõ nằm sát đáy: tự nâng lên cho tới khi hết bị bàn phím che, kể cả khi lớp bọc ngoài chừa chưa đủ.
   const clearance = useKeyboardClearance(composerRef);
@@ -102,11 +117,11 @@ function ChatTab({ disabled, name }: { disabled: boolean; name: string }) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={styles.chatContent} keyboardShouldPersistTaps="handled">
-        {turns.length === 0 ? (
+        {restoring ? <Text style={styles.typing}>Đang tải cuộc trò chuyện…</Text> : turns.length === 0 ? (
           <View style={styles.hello}>
             <Image source={avatar} style={styles.helloAvatar} accessibilityLabel={name} />
             <Text style={styles.helloTitle}>Chào bạn, mình là {name}!</Text>
-            <Text style={styles.helloText}>Hỏi mình về nhôm kính, hệ nhôm Eurohouse, báo giá, công trình. Mình chỉ phục vụ riêng xưởng của bạn và nhớ nội dung cuộc trò chuyện này.</Text>
+            <Text style={styles.helloText}>Hỏi mình về nhôm kính, hệ nhôm Eurohouse, báo giá, công trình. Mình chỉ phục vụ riêng xưởng của bạn và nhớ các cuộc trò chuyện trước, bạn có thể xoá lịch sử ở tab Xưởng.</Text>
           </View>
         ) : turns.map((turn) => (
           <View key={turn.id} style={turn.role === 'USER' ? styles.rowUser : styles.rowBot}>
@@ -144,6 +159,28 @@ function SetupTab({ onSaved }: { onSaved: () => Promise<void> }) {
       .catch((loadError) => setError(friendly(loadError, 'Không tải được cài đặt.')));
   }, []);
 
+  const [clearing, setClearing] = useState(false);
+  function confirmClear() {
+    Alert.alert('Xoá lịch sử trò chuyện?', 'Toàn bộ tin nhắn với Bé Eu của tài khoản này sẽ bị xoá và không khôi phục được.', [
+      { text: 'Huỷ', style: 'cancel' },
+      {
+        text: 'Xoá',
+        style: 'destructive',
+        onPress: async () => {
+          setClearing(true);
+          try {
+            await api.delete('/ai/history');
+            Alert.alert('Đã xoá', 'Cuộc trò chuyện tiếp theo sẽ bắt đầu mới.');
+          } catch (clearError) {
+            setError(friendly(clearError, 'Không xoá được lịch sử.'));
+          } finally {
+            setClearing(false);
+          }
+        },
+      },
+    ]);
+  }
+
   async function save() {
     setSaving(true);
     setError('');
@@ -172,6 +209,11 @@ function SetupTab({ onSaved }: { onSaved: () => Promise<void> }) {
         </Pressable>
         {error ? <View style={{ marginTop: 10 }}><Banner tone="error" text={error} /></View> : null}
         <Button label="Lưu" icon="save" onPress={save} loading={saving} disabled={!loaded} style={{ marginTop: 12 }} />
+      </Card>
+      <Card>
+        <Text style={wsStyles.rowTitle}>Lịch sử trò chuyện</Text>
+        <Text style={wsStyles.hint}>Bé Eu nhớ các cuộc trò chuyện trước để hiểu xưởng bạn hơn. Cuộc trò chuyện dài được rút gọn tự động. Xoá sẽ mất toàn bộ nội dung đã lưu của tài khoản này.</Text>
+        <Button label="Xoá lịch sử trò chuyện" icon="trash-2" variant="soft" onPress={confirmClear} loading={clearing} style={{ marginTop: 12 }} />
       </Card>
     </ScrollView>
   );

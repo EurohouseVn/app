@@ -29,6 +29,7 @@ export const profileToolGroups: ProfileToolGroup[] = [
       { label: 'Công nợ', href: '/debts', icon: 'credit-card', desc: 'NPP, phụ kiện, khách hàng', fg: '#BE123C', bg: '#FDE8EF' },
       { label: 'Tồn kho & đề-xê', href: '/inventory', icon: 'box', desc: 'Cây nguyên, đoạn dư, phế liệu', fg: '#1D4ED8', bg: '#EAF2FF' },
       { label: 'Hồ sơ cơ sở', href: '/edit-profile', icon: 'settings', desc: 'Tên, logo, địa chỉ trên báo giá', fg: '#344054', bg: '#EEF0F3' },
+      { label: 'Thông báo', href: '/notification-settings', icon: 'bell', desc: 'Nhắc việc, khuyến mại, chấm công', fg: '#B54708', bg: '#FEF0C7' },
     ],
   },
   {

@@ -7,7 +7,7 @@ export function sanitizeUserText(value: string, maxLength: number): string {
   return value
     .trim()
     .slice(0, maxLength)
-    .replace(/\[(HỆ THỐNG|TÓM TẮT|HỘI THOẠI|CÂU HỎI MỚI|QUY TẮC)/gi, '(…$1');
+    .replace(/\[(HỆ THỐNG|TÓM TẮT|HỘI THOẠI|CÂU HỎI MỚI|QUY TẮC|BỐI CẢNH|KIẾN THỨC)/gi, '(…$1');
 }
 
 export type PromptTurn = { role: 'USER' | 'ASSISTANT'; content: string };
@@ -23,6 +23,8 @@ export type MusePromptInput = {
   maxHistoryChars?: number;
   /** Đoạn kiến thức Eurohouse liên quan tới câu hỏi (đã truy xuất sẵn). */
   knowledge?: string[];
+  /** Bối cảnh riêng của xưởng (công trình còn dở dang...), đã truy vấn sẵn từ dữ liệu của chính xưởng. */
+  workshopContext?: string[];
 };
 
 export const BASE_RULES = [
@@ -39,11 +41,14 @@ export function buildMusePrompt(input: MusePromptInput): string {
   const knowledge = input.knowledge?.length
     ? `[KIẾN THỨC EUROHOUSE] (ưu tiên dùng để trả lời trực tiếp, không cần tìm kiếm trên mạng nếu đã đủ)\n${input.knowledge.join('\n---\n')}\n`
     : '';
+  const context = input.workshopContext?.length ? `[BỐI CẢNH XƯỞNG]\n${input.workshopContext.join('\n')}\n` : '';
   if (input.mode === 'continue') {
-    return `${header} Vẫn là ${ASSISTANT_NAME} của Eurohouse, trợ lý riêng của xưởng này, giữ nguyên các quy tắc đã nêu.\n${knowledge}[CÂU HỎI MỚI]\n${input.message}`;
+    return `${header} Vẫn là ${ASSISTANT_NAME} của Eurohouse, trợ lý riêng của xưởng này, giữ nguyên các quy tắc đã nêu.\n${context}${knowledge}[CÂU HỎI MỚI]\n${input.message}`;
   }
   const lines = [header, ...BASE_RULES.map((rule) => `- ${rule}`)];
   if (input.systemInstructions.trim()) lines.push('[QUY TẮC RIÊNG CỦA XƯỞNG]', input.systemInstructions.trim());
+  if (context) lines.push(context.trimEnd());
+  if (context) lines.push(context.trimEnd());
   if (input.summary.trim()) lines.push('[TÓM TẮT TRƯỚC ĐÓ]', input.summary.trim());
   const budget = input.maxHistoryChars ?? 12_000;
   const picked: string[] = [];
@@ -59,6 +64,20 @@ export function buildMusePrompt(input: MusePromptInput): string {
   if (knowledge) lines.push(knowledge.trimEnd());
   lines.push('[CÂU HỎI MỚI]', input.message);
   return lines.join('\n');
+}
+
+export const SUMMARY_MAX_CHARS = 3000;
+
+function oneLine(value: string, max: number) {
+  const text = value.replace(/\s+/g, ' ').trim();
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+/** Gộp các lượt hội thoại cũ vào bản tóm tắt chạy: câu hỏi giữ 140 ký tự, câu đáp 100; quá hạn mức thì bỏ phần cũ nhất. */
+export function foldIntoSummary(existing: string, turns: PromptTurn[], maxChars = SUMMARY_MAX_CHARS): string {
+  const lines = turns.map((turn) => `${turn.role === 'USER' ? 'Hỏi' : 'Đáp'}: ${oneLine(turn.content, turn.role === 'USER' ? 140 : 100)}`);
+  const merged = [existing.trim(), ...lines].filter(Boolean).join('\n');
+  return merged.length <= maxChars ? merged : `…${merged.slice(merged.length - (maxChars - 1))}`;
 }
 
 /** Cổng giới hạn tốc độ toàn hệ thống: cả máy chủ dùng chung một tài khoản Muse nên cần trần tổng. */

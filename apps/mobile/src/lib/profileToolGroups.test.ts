@@ -10,7 +10,7 @@ test('menu Tài khoản theo wireframe: Tài liệu, Quản lý, Hỗ trợ', ()
     })),
     [
       { title: 'Tài liệu', labels: ['Kiến thức', 'Thư viện'] },
-      { title: 'Quản lý', labels: ['Công nợ', 'Tồn kho & đề-xê', 'Hồ sơ cơ sở'] },
+      { title: 'Quản lý', labels: ['Công nợ', 'Tồn kho & đề-xê', 'Hồ sơ cơ sở', 'Thông báo'] },
       { title: 'Hỗ trợ', labels: ['Bảo hành QR', 'Zalo hỗ trợ', 'Cộng đồng Facebook'] },
     ],
   );
