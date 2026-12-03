@@ -66,11 +66,15 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('Sai tài khoản hoặc mật khẩu.');
     }
-    if (!user.verifiedAt) throw new UnauthorizedException('VERIFICATION_REQUIRED');
+    const approvalStatus = (user as { approvalStatus?: string | null }).approvalStatus;
+    if (!user.verifiedAt && !approvalStatus) throw new UnauthorizedException('VERIFICATION_REQUIRED');
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) {
       throw new UnauthorizedException('Sai tài khoản hoặc mật khẩu.');
     }
+    // NPP tự đăng ký: chưa được công ty duyệt thì chưa vào chức năng NPP (chỉ lộ trạng thái sau khi đúng mật khẩu).
+    if (approvalStatus === 'PENDING') throw new UnauthorizedException('NPP_PENDING_APPROVAL');
+    if (approvalStatus === 'REJECTED') throw new UnauthorizedException('NPP_REJECTED');
     return this.issueLogin(user, device);
   }
 

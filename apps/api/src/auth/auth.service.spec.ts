@@ -259,3 +259,22 @@ test('deleted accounts can no longer log in or load /me', async () => {
   await assert.rejects(() => service.me(users[0].id), /không tồn tại/);
   await assert.rejects(() => service.login('0912345678', 'secret123'), /Sai tài khoản/);
 });
+
+test('self-registered NPP cannot log in until approved; a wrong password learns nothing about the status', async () => {
+  const passwordHash = await bcrypt.hash('secret123', 4);
+  const npp = {
+    id: 'u1', email: 'npp@example.com', emailNormalized: 'npp@example.com', phone: '0912345678', phoneNormalized: '+84912345678',
+    displayName: 'NPP', passwordHash, role: 'NPP', organizationId: 'o1',
+    organization: { id: 'o1', name: 'NPP A', type: 'NPP', province: null }, department: null, rbacRole: null,
+    moduleAccess: '[]', jobTitle: '', isCeo: false, departmentId: null, rbacRoleId: null,
+    verifiedAt: null, approvalStatus: 'PENDING' as string | null,
+  };
+  const { service, users } = fixture([npp]);
+  await assert.rejects(() => service.login('npp@example.com', 'sai-mat-khau'), /Sai tài khoản/);
+  await assert.rejects(() => service.login('npp@example.com', 'secret123'), /NPP_PENDING_APPROVAL/);
+  users[0].approvalStatus = 'REJECTED';
+  await assert.rejects(() => service.login('npp@example.com', 'secret123'), /NPP_REJECTED/);
+  users[0].approvalStatus = null;
+  users[0].verifiedAt = new Date();
+  assert.equal((await service.login('npp@example.com', 'secret123')).user.token, 'signed-jwt');
+});

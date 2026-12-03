@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminIamModule } from './modules/admin-iam/admin-iam.module';
+import { NppRegistrationModule } from './modules/npp-registration/npp-registration.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
@@ -45,6 +46,7 @@ import { EurohouseAccessModule } from './modules/eurohouse-access/eurohouse-acce
     StorageModule,
     AuthModule,
     AdminIamModule,
+    NppRegistrationModule,
     CatalogModule,
     ProjectsModule,
     InventoryModule,

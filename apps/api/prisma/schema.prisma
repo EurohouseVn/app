@@ -98,6 +98,10 @@ model User {
   department               Department?                @relation(fields: [departmentId], references: [id])
   jobTitle                 String                     @default("") // chức danh: CEO, Kế toán trưởng, Kế toán tạo đơn...
   isCeo                    Boolean                    @default(false) // CEO: toàn quyền, bỏ qua mọi check module
+  approvalStatus           String? // NPP tự đăng ký: PENDING | REJECTED (null = đã duyệt / tài khoản thường, đăng nhập được)
+  approvalReason           String? // Lý do từ chối
+  approvalReviewedAt       DateTime?
+  approvalReviewedById     String?
   moduleAccess             String                     @default("[]") // (Legacy) JSON mảng module key được phép
   rbacRoleId               String?
   rbacRole                 Role?                      @relation(fields: [rbacRoleId], references: [id])
@@ -145,6 +149,7 @@ model User {
   updatedAt                DateTime                   @updatedAt
 
   @@index([departmentId])
+  @@index([role, approvalStatus])
 }
 
 enum VerificationChannel {

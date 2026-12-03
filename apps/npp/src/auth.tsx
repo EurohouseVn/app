@@ -4,7 +4,9 @@ import { FormEvent, useEffect, useState, type CSSProperties } from 'react';
 import { Building2, Eye, EyeOff, Lock, LogIn, Mail, Trash2 } from 'lucide-react';
 import type { DemoAdminUser, LoginResponse } from '@eurohouse/types';
 import { ui } from './ui';
+import Link from 'next/link';
 import { deviceHeaders } from './lib/device';
+import { registerErrorMessage } from './lib/registerErrors';
 
 const storageKey = 'eurohouse-npp-user';
 const rememberedLoginKey = 'eurohouse-npp-remember-login';
@@ -126,7 +128,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (user: DemoAdminUser) =>
           setError(payload.message ?? 'Đã đủ số thiết bị đăng nhập.');
           return;
         }
-        throw new Error(payload?.message ?? 'Đăng nhập thất bại.');
+        throw new Error(registerErrorMessage(response.status, payload?.message ?? 'Đăng nhập thất bại.'));
       }
       const payload = (await response.json()) as LoginResponse;
       if (!allowedRoles.has(payload.user.role)) {
@@ -279,6 +281,10 @@ export function LoginScreen({ onSuccess }: { onSuccess: (user: DemoAdminUser) =>
           >
             <LogIn size={18} /> {loading ? 'Đang đăng nhập...' : 'Vào hệ thống'}
           </button>
+
+          <p style={{ margin: 0, textAlign: 'center', color: ui.textMuted, fontSize: 14 }}>
+            Chưa có tài khoản? <Link href="/register" style={{ color: ui.brandText, fontWeight: 700 }}>Đăng ký làm nhà phân phối</Link>
+          </p>
 
         </form>
       </section>

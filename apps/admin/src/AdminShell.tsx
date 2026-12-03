@@ -48,6 +48,7 @@ const navGroups = [
       { label: 'Tổng quan', href: '/', icon: LayoutGrid, moduleKey: 'dashboard' },
       { label: 'Người dùng', href: '/users', icon: Users, moduleKey: 'users' },
       { label: 'Quyền Eurohouse', href: '/eurohouse-access', icon: BadgeCheck, moduleKey: 'users' },
+      { label: 'Hồ sơ NPP chờ duyệt', href: '/npp-registrations', icon: Store, moduleKey: 'users' },
       { label: 'Chức danh', href: '/roles', icon: UserCog, moduleKey: 'roles' },
     ]
   },
